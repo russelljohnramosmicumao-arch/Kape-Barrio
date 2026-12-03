@@ -1,4 +1,4 @@
-const CACHE="kbr-ordering-pay-later-network-refresh-v178";
+const CACHE="kbr-ordering-dec-fruity-trio-v179";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
@@ -9,7 +9,7 @@ const CORE_ASSETS=[
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
- "./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
+ "./fruity-promos.js?v=dec-fruity-trio-v1","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
  "./shifts.js?v=pin-7digit-v175","./sync.css?v=turnover-v3","./receipt-lines.js",
  "./images/mango-strawberry-smoothie-v2.png","./images/mango-strawberry-smoothie.png",
  "./icons/icon-512.png","./manager-access.js","./worker-clock.js",
@@ -49,7 +49,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith(imageResponse(e.request));return;
  }
  // Load payment UI logic from the network first; an installed PWA must not stay on an older Pay Later renderer.
- const critical=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/app-sync-v135.js')||u.pathname.endsWith('/pay-later.js')||u.pathname.endsWith('/sw.js');
+ const critical=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/app-sync-v135.js')||u.pathname.endsWith('/pay-later.js')||u.pathname.endsWith('/fruity-promos.js')||u.pathname.endsWith('/sw.js');
  if(critical){
   e.respondWith(caches.open(CACHE).then(async c=>{
    try{
