@@ -1,10 +1,10 @@
 
-const CACHE='kbr-online-fruity-trio-v104';
+const CACHE='kbr-online-fruity-trio-v105';
 const ASSETS=[
   './online.html',
-  './fruity-promos.js?v=dec-fruity-trio-v1',
+  './fruity-promos.js?v=dec-fruity-trio-v2',
   './online-orders.css?v=84-food-status',
-  './online-orders.js?v=dec-fruity-trio-v1',
+  './online-orders.js?v=dec-fruity-trio-v2',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
 ];
