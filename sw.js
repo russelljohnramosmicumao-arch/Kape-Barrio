@@ -1,4 +1,4 @@
-const CACHE="kbr-ordering-fruity-sharp-v186";
+const CACHE="kbr-ordering-fruity-rounded-v187";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
@@ -9,7 +9,7 @@ const CORE_ASSETS=[
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
- "./fruity-promos.js?v=dec-fruity-sharp-v8", "./images/fruity-trio-promo.svg?v=3","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
+ "./fruity-promos.js?v=dec-fruity-rounded-v9", "./images/fruity-trio-promo.svg?v=3","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
  "./shifts.js?v=pin-7digit-v175","./sync.css?v=turnover-v3","./receipt-lines.js",
  "./images/mango-strawberry-smoothie-v2.png","./images/mango-strawberry-smoothie.png",
  "./icons/icon-512.png","./manager-access.js","./worker-clock.js",
