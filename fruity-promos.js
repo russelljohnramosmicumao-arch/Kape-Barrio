@@ -28,7 +28,7 @@ function tiles(config){
   },
   {
    title:'2 Drinks + Barkada Fries',
-   sub:'Two 16 oz Mango Strawberry Smoothies + Barkada Fries',
+   sub:'Choose any 2 fruity drinks · ₱388 for 2 Mango Strawberry 16 oz',
    photo:'images/fruity-2-fries-hero.svg?v=1',
    photoAlt:'Two colorful fruity smoothies with golden loaded cheese fries',
    offer:'₱388 ONLY',
@@ -59,7 +59,7 @@ function paint(){
  if(!modal)return;
  const count=needed(),sum=counts.reduce((a,b)=>a+b,0),menu=products(),opts=flavors(),withFries=kind>0;
  if(withFries&&!opts.includes(friesFlavor))friesFlavor='';
- const amount=price(),ready=sum===count&&(!withFries||!!friesFlavor);
+ const amount=kind===2&&sum<count?null:price(),ready=sum===count&&(!withFries||!!friesFlavor);
  const title=['Fruity Trio Promo','3 Drinks + Barkada Fries','2 Drinks + Barkada Fries'][kind];
  const sz=kind===0?{16:prices[16],22:prices[22]}:kind===1?{16:397,22:437}:null;
  modal.innerHTML='<section class="fruit-panel"><div class="fruit-head"><h2>🍓 '+title+'</h2><div class="fruit-header-actions">'+(size?'<button type="button" class="fruit-back" data-f-back>← Change Size</button>':'')+'<button type="button" class="fruit-close" data-f-close aria-label="Close promotion">×</button></div></div>'
