@@ -1,8 +1,8 @@
 
-const CACHE='kbr-online-fruity-trio-v105';
+const CACHE='kbr-online-fruity-size-v106';
 const ASSETS=[
   './online.html',
-  './fruity-promos.js?v=dec-fruity-trio-v2',
+  './fruity-promos.js?v=dec-fruity-size-v3',
   './online-orders.css?v=84-food-status',
   './online-orders.js?v=dec-fruity-trio-v2',
   './shop-hours-client.js?v=1',
