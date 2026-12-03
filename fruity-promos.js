@@ -19,7 +19,7 @@ function tiles(config){cfg=config;style();
   const imageList=x[3].filter(Boolean);
   const images=imageList.map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy">').join('');
   const callToAction=x[2]?'Coming soon':'Tap to choose your 3 drinks →';
-  const firstHero=i===0?'<img class="fruit-hero-photo" src="images/fruity-trio-promo.svg?v=2" alt="Three Kape Barrio smoothies with mango and strawberry splashes" loading="eager">':null;
+  const firstHero=i===0?'<img class="fruit-hero-photo" src="images/fruity-trio-promo.svg?v=3" alt="Three Kape Barrio smoothies with mango and strawberry splashes" loading="eager">':null;
   return '<button class="fruit-tile" type="button" data-fruit="'+i+'" aria-label="'+esc(x[0]+(x[2]?' coming soon':', tap to select bundle'))+'" '+(x[2]?'disabled':'')+'>'
    +'<div class="fruit-promo-scene'+(i===0?' fruit-scene-photo':'')+'">'
    +(firstHero||'<div class="fruit-pictures">'+images+'</div>')
