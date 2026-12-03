@@ -1,13 +1,13 @@
 
-const CACHE='kbr-online-fries-combo-art-v113';
+const CACHE='kbr-online-fries-bundles-v114';
 const ASSETS=[
   './online.html',
-  './fruity-promos.js?v=dec-fries-promo-art-v10',
+  './fruity-promos.js?v=dec-fries-bundles-v11',
   './images/fruity-trio-promo.svg?v=3',
   './images/fruity-3-fries-hero.svg?v=1',
   './images/fruity-2-fries-hero.svg?v=1',
   './online-orders.css?v=84-food-status',
-  './online-orders.js?v=dec-fruity-trio-v2',
+  './online-orders.js?v=dec-fries-bundles-v3',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
 ];
