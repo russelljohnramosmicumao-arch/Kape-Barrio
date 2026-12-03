@@ -31,7 +31,7 @@ function savedGuestCustomerOrders(){
 
 
 let menu=[];
-let category='Frappe & Smoothies';
+let category='Promos';
 let cart=[];
 let selected=null;
 let selectedType='standard';
@@ -126,6 +126,7 @@ function attr(value=''){return esc(value)}
 
 function categories(){
   const preferred=[
+    'Promos',
     'Frappe & Smoothies',
     'Coffee Series',
     'Matcha Series',
@@ -137,7 +138,7 @@ function categories(){
     'Ice Cream'
   ];
   const present=new Set(menu.map(x=>x.category).filter(Boolean));
-  return [...preferred.filter(x=>present.has(x)),...([...present].filter(x=>!preferred.includes(x)).sort())];
+  return [...preferred.filter(x=>x==='Promos'||present.has(x)),...([...present].filter(x=>!preferred.includes(x)).sort())];
 }
 
 function categoryLabel(name){
@@ -187,8 +188,29 @@ function resolveImage(item){
   return `images/${raw}`;
 }
 
+function addFruityPromoOnline(picks,offer){
+ if(picks.length!==3)return false;
+ for(const p of picks){
+  const current=menu.find(x=>x.productId===p.productId&&x.category===p.category);
+  if(!current||!itemVariants(current).some(v=>v.type==='standard'&&v.size===p.size)){
+   toast('A selected promo drink is unavailable. Refresh and try again.');return false;
+  }
+ }
+ cart.push({key:'fruity-trio-'+crypto.randomUUID(),promoId:'fruity-trio-v1',
+  productId:'',name:'Fruity Trio · 3 Smoothies',category:'Promos',
+  type:'standard',size:offer.sizeKey+' oz',sweetness:'',flavor:'',
+  addons:{},picks:picks.map(p=>p.name),promoSize:offer.sizeKey,unitPrice:offer.price,qty:1});
+ saveCart();renderCart();updateHeaderCartCount();
+ toast('Fruity Trio added · ₱'+offer.price);return true;
+}
 function renderMenu(){
-  const indexed=menu.map((item,index)=>({item,index}));
+ if(category==='Promos'){
+  $('categoryTitle').textContent='🎉 Promos';
+  $('emptyState').classList.add('hidden');
+  $('menuGrid').innerHTML=KBRFruityPromo.tiles({menu:()=>menu,onAdd:addFruityPromoOnline});
+  KBRFruityPromo.bind($('menuGrid'));return;
+ }
+ const indexed=menu.map((item,index)=>({item,index}));
   const filtered=indexed
     .filter(({item})=>item.category===category)
     .sort((a,b)=>{
@@ -461,28 +483,29 @@ function renderCart(){
     <div class="cart-line">
       <div>
         <h4>${esc(item.name)}</h4>${item.unavailableSize?'<p style="color:#ad3030;font-weight:800">This size is unavailable. Please remove it and choose another size.</p>':''}
-        <p>${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
+        <p>${item.promoId==='fruity-trio-v1'?esc((item.picks||[]).join(' + '))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
         <p>${item.paidByPoints
           ? `${Number(item.rewardPointsCost||0).toLocaleString('en-PH')} pts · Paid by Points`
           : `${money(item.unitPrice)} each`}</p>
       </div>
       <div class="qty-inline">
         <button type="button" data-minus="${i}">−</button>
-        <strong>${item.qty}</strong>
-        <button type="button" data-plus="${i}">+</button>
+        <strong>${item.promoId==='fruity-trio-v1'?'Bundle':item.qty}</strong>
+        ${item.promoId==='fruity-trio-v1'?'':`<button type="button" data-plus="${i}">+</button>`}
       </div>
     </div>
   `).join('');
 
   $('cartItems').querySelectorAll('[data-minus]').forEach(btn=>btn.addEventListener('click',()=>{
     const i=Number(btn.dataset.minus);
-    cart[i].qty--;
-    if(cart[i].qty<=0)cart.splice(i,1);
+    if(cart[i]?.promoId==='fruity-trio-v1')cart.splice(i,1);
+    else {cart[i].qty--;if(cart[i].qty<=0)cart.splice(i,1);}
     saveCart();renderCart();
   }));
 
   $('cartItems').querySelectorAll('[data-plus]').forEach(btn=>btn.addEventListener('click',()=>{
     const i=Number(btn.dataset.plus);
+    if(cart[i]?.promoId==='fruity-trio-v1'){toast('Add another full combo from Promos.');return;}
     cart[i].qty=Math.min(20,cart[i].qty+1);
     saveCart();renderCart();
   }));
@@ -1172,7 +1195,7 @@ async function placeOrder(){
       p_notes:notes,
       p_requested_pickup_at:requested,
       p_redeem_points:selectedRedeemPoints,
-      p_items:cart.map(x=>({
+      p_items:cart.map(x=>x.promoId==='fruity-trio-v1' ? {promoId:'fruity-trio-v1',size:x.promoSize,picks:x.picks,qty:1} : ({
         productId:x.productId,
         name:x.name,
         category:x.category,
@@ -1749,6 +1772,19 @@ function currentRewardTier(price,item,size){
 function syncCartToSharedMenu(){
   let changed=false;
   for(const entry of cart){
+    if(entry.promoId==='fruity-trio-v1'){
+      const price=entry.promoSize==='16'?257:entry.promoSize==='22'?297:null;
+      const names=['Mekus de Berries','Mango Smoothie','Mango Strawberry Smoothie'];
+      const size=String(entry.promoSize||'')+' oz w/ ice cream';
+      const valid=price!==null&&Array.isArray(entry.picks)&&entry.picks.length===3&&entry.picks.every(n=>{
+        if(!names.includes(n))return false;
+        const p=menu.find(i=>i.name===n&&i.category==='Frappe & Smoothies');
+        return p&&itemVariants(p).some(v=>v.type==='standard'&&v.size===size);
+      });
+      if(!!entry.unavailableSize===valid){entry.unavailableSize=!valid;changed=true;}
+      if(valid&&entry.unitPrice!==price){entry.unitPrice=price;changed=true;}
+      continue;
+    }
     const product=menu.find(item=>item.productId===entry.productId)
       ||menu.find(item=>item.name===entry.name&&item.category===entry.category);
     if(!product)continue;
