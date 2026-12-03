@@ -1,9 +1,9 @@
 
-const CACHE='kbr-online-fruity-single-photo-v109';
+const CACHE='kbr-online-fruity-photo-verified-v110';
 const ASSETS=[
   './online.html',
-  './fruity-promos.js?v=dec-fruity-photo-v6',
-  './images/fruity-trio-promo.svg',
+  './fruity-promos.js?v=dec-fruity-photo-v7',
+  './images/fruity-trio-promo.svg?v=2',
   './online-orders.css?v=84-food-status',
   './online-orders.js?v=dec-fruity-trio-v2',
   './shop-hours-client.js?v=1',
