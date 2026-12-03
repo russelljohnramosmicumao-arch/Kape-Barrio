@@ -2080,7 +2080,7 @@ function renderOrder(){
       if(shownPromo.has(x.promoGroup))return '';
       shownPromo.add(x.promoGroup);
       const group=cart.filter(item=>item.promoGroup===x.promoGroup);
-      const names=group.map(item=>item.name).join(' + ');
+      const names=group.map(item=>item.name==='Fries'?'Barkada Fries · '+item.flavor:item.name).join(' + ');
       const amount=group.reduce((sum,item)=>sum+item.price*item.qty,0);
       return '<div class="order-item"><div class="desc"><b>🍓 '+(x.promoId==='fruity-fries-two-v1'?'2 Drinks + Barkada Fries':x.promoId==='fruity-fries-three-v1'?'3 Drinks + Barkada Fries':'Fruity Trio Promo · 3 Drinks')+'</b><br><small>'
         +escapeHtml(names)+' · '+escapeHtml(x.size)+'</small><div class="order-qty"><button onclick="changeCartQty('+i+',-1)">Remove combo</button></div></div><strong>'+peso(amount)+'</strong></div>';
