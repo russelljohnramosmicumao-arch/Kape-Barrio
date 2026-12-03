@@ -1,9 +1,10 @@
 
-const CACHE='kbr-online-customer-v103-customer-addons-customer-security-v1-compact-categories-v1-install-v1-food-status-v1-flavor-stock-v2';
+const CACHE='kbr-online-fruity-trio-v104';
 const ASSETS=[
   './online.html',
+  './fruity-promos.js?v=dec-fruity-trio-v1',
   './online-orders.css?v=84-food-status',
-  './online-orders.js?v=105-food-status',
+  './online-orders.js?v=dec-fruity-trio-v1',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
 ];
