@@ -189,19 +189,31 @@ function resolveImage(item){
 }
 
 function addFruityPromoOnline(picks,offer){
- if(picks.length!==3)return false;
+ const kind=offer.kind||0,needed=kind===2?2:3;
+ if(picks.length!==needed)return false;
  for(const p of picks){
   const current=menu.find(x=>x.productId===p.productId&&x.category===p.category);
   if(!current||!itemVariants(current).some(v=>v.type==='standard'&&v.size===p.size)){
    toast('A selected promo drink is unavailable. Refresh and try again.');return false;
   }
  }
- cart.push({key:'fruity-trio-'+crypto.randomUUID(),promoId:'fruity-trio-v1',
-  productId:'',name:'Fruity Trio · 3 Smoothies',category:'Promos',
-  type:'standard',size:offer.sizeKey+' oz',sweetness:'',flavor:'',
-  addons:{},picks:picks.map(p=>p.name),promoSize:offer.sizeKey,unitPrice:offer.price,qty:1});
+ if(kind>0){
+  const fries=menu.find(x=>x.name==='Fries'&&x.category==='Snackies');
+  if(!fries||!itemVariants(fries).some(v=>v.type==='standard'&&v.size==='Barkada')||
+    (fries.flavorUnavailable||[]).includes(offer.friesFlavor)){
+   toast('Barkada Fries or its flavor is unavailable.');return false;
+  }
+ }
+ const promoIds=['fruity-trio-v1','fruity-fries-three-v1','fruity-fries-two-v1'];
+ cart.push({
+  key:'fruity-bundle-'+crypto.randomUUID(),promoId:promoIds[kind],productId:'',
+  name:['Fruity Trio · 3 Smoothies','3 Drinks + Barkada Fries','2 Drinks + Barkada Fries'][kind],
+  category:'Promos',type:'standard',size:offer.sizeKey+' oz',sweetness:'',flavor:'',
+  addons:{},picks:picks.map(p=>p.name),promoSize:offer.sizeKey,
+  friesFlavor:kind>0?offer.friesFlavor:'',unitPrice:offer.price,qty:1
+ });
  saveCart();renderCart();updateHeaderCartCount();
- toast('Fruity Trio added · ₱'+offer.price);return true;
+ toast('Bundle added · ₱'+offer.price);return true;
 }
 function renderMenu(){
  if(category==='Promos'){
@@ -483,29 +495,29 @@ function renderCart(){
     <div class="cart-line">
       <div>
         <h4>${esc(item.name)}</h4>${item.unavailableSize?'<p style="color:#ad3030;font-weight:800">This size is unavailable. Please remove it and choose another size.</p>':''}
-        <p>${item.promoId==='fruity-trio-v1'?esc((item.picks||[]).join(' + '))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
+        <p>${item.promoId&&item.promoId.startsWith('fruity-')?esc((item.picks||[]).join(' + '))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
         <p>${item.paidByPoints
           ? `${Number(item.rewardPointsCost||0).toLocaleString('en-PH')} pts · Paid by Points`
           : `${money(item.unitPrice)} each`}</p>
       </div>
       <div class="qty-inline">
         <button type="button" data-minus="${i}">−</button>
-        <strong>${item.promoId==='fruity-trio-v1'?'Bundle':item.qty}</strong>
-        ${item.promoId==='fruity-trio-v1'?'':`<button type="button" data-plus="${i}">+</button>`}
+        <strong>${item.promoId&&item.promoId.startsWith('fruity-')?'Bundle':item.qty}</strong>
+        ${item.promoId&&item.promoId.startsWith('fruity-')?'':`<button type="button" data-plus="${i}">+</button>`}
       </div>
     </div>
   `).join('');
 
   $('cartItems').querySelectorAll('[data-minus]').forEach(btn=>btn.addEventListener('click',()=>{
     const i=Number(btn.dataset.minus);
-    if(cart[i]?.promoId==='fruity-trio-v1')cart.splice(i,1);
+    if(cart[i]?.promoId&&cart[i].promoId.startsWith('fruity-'))cart.splice(i,1);
     else {cart[i].qty--;if(cart[i].qty<=0)cart.splice(i,1);}
     saveCart();renderCart();
   }));
 
   $('cartItems').querySelectorAll('[data-plus]').forEach(btn=>btn.addEventListener('click',()=>{
     const i=Number(btn.dataset.plus);
-    if(cart[i]?.promoId==='fruity-trio-v1'){toast('Add another full combo from Promos.');return;}
+    if(cart[i]?.promoId&&cart[i].promoId.startsWith('fruity-')){toast('Add another full combo from Promos.');return;}
     cart[i].qty=Math.min(20,cart[i].qty+1);
     saveCart();renderCart();
   }));
@@ -1195,7 +1207,9 @@ async function placeOrder(){
       p_notes:notes,
       p_requested_pickup_at:requested,
       p_redeem_points:selectedRedeemPoints,
-      p_items:cart.map(x=>x.promoId==='fruity-trio-v1' ? {promoId:'fruity-trio-v1',size:x.promoSize,picks:x.picks,qty:1} : ({
+      p_items:cart.map(x=>x.promoId&&x.promoId.startsWith('fruity-')
+        ? {promoId:x.promoId,size:x.promoSize,picks:x.picks,friesFlavor:x.friesFlavor,qty:1}
+        : ({
         productId:x.productId,
         name:x.name,
         category:x.category,
@@ -1218,7 +1232,10 @@ async function placeOrder(){
     const result=await rpc('kbr_submit_online_order_once',{p_request_id:requestId,...requestPayload});
     sessionStorage.removeItem('kbr_online_pending_submission_v1');
 
-    const sentItems=cart.flatMap(x=>x.promoId==='fruity-trio-v1'?(x.picks||[]).map(n=>({name:n,qty:1,size:x.size,sweetness:'Normal',flavor:''})):[{name:x.name,qty:x.qty,size:x.size,sweetness:x.sweetness,flavor:x.flavor}]);
+    const sentItems=cart.flatMap(x=>x.promoId&&x.promoId.startsWith('fruity-')
+      ? [...(x.picks||[]).map(n=>({name:n,qty:1,size:x.size,sweetness:'Normal',flavor:''})),
+         ...(x.friesFlavor?[{name:'Fries',qty:1,size:'Barkada',flavor:x.friesFlavor}]:[])]
+      : [{name:x.name,qty:x.qty,size:x.size,sweetness:x.sweetness,flavor:x.flavor}]);
     cart=[];
     saveCart();
     renderCart();
@@ -1772,11 +1789,26 @@ function currentRewardTier(price,item,size){
 function syncCartToSharedMenu(){
   let changed=false;
   for(const entry of cart){
-    if(entry.promoId==='fruity-trio-v1'){
-      const price=entry.promoSize==='16'?257:entry.promoSize==='22'?297:null;
+    if(entry.promoId&&entry.promoId.startsWith('fruity-')){
+      let price=entry.promoSize==='16'?257:entry.promoSize==='22'?297:null;
+      if(entry.promoId==='fruity-fries-three-v1'&&price!==null)price+=140;
+      if(entry.promoId==='fruity-fries-two-v1'){
+       const sz=entry.promoSize+' oz w/ ice cream';
+       price=Array.isArray(entry.picks)&&entry.picks.length===2
+        ? entry.picks.reduce((sum,name)=>{
+           const p=menu.find(i=>i.name===name&&i.category==='Frappe & Smoothies');
+           const v=p&&itemVariants(p).find(v=>v.type==='standard'&&v.size===sz);
+           return sum+(v?.price||0);
+          },0)+130 : null;
+      }
       const names=['Mekus de Berries','Mango Smoothie','Mango Strawberry Smoothie'];
       const size=String(entry.promoSize||'')+' oz w/ ice cream';
-      const valid=price!==null&&Array.isArray(entry.picks)&&entry.picks.length===3&&entry.picks.every(n=>{
+      const wanted=entry.promoId==='fruity-fries-two-v1'?2:3;
+      const fries=menu.find(i=>i.name==='Fries'&&i.category==='Snackies');
+      const valid=price!==null&&Array.isArray(entry.picks)&&entry.picks.length===wanted
+        &&(entry.promoId==='fruity-trio-v1'||(fries&&itemVariants(fries).some(v=>v.type==='standard'&&v.size==='Barkada')&&
+          ['Plain','Cheese','Sour Cream'].includes(entry.friesFlavor)&&!(fries.flavorUnavailable||[]).includes(entry.friesFlavor)))
+        &&entry.picks.every(n=>{
         if(!names.includes(n))return false;
         const p=menu.find(i=>i.name===n&&i.category==='Frappe & Smoothies');
         return p&&itemVariants(p).some(v=>v.type==='standard'&&v.size===size);
