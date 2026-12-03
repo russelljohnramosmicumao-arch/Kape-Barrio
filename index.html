@@ -740,9 +740,10 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 <script src="receipt-lines.js"></script><script src="comp-payments.js?v=payment-labels-v3"></script>
 <script src="menu-defaults.js"></script>
 <script src="menu-store.js?v=flavor-stock-v2"></script>
+<script src="fruity-promos.js?v=dec-fruity-trio-v1"></script>
 <script>
 const PRODUCTS = MenuStore.load();
-let category = "Frappe & Smoothies"
+let category = "Promos"
 // Always ask Dine In / Take Out for a new app session.
 // A previous service selection must not silently dismiss the welcome screen.
 // Keep the cart and unsynced order drafts untouched.
@@ -759,7 +760,7 @@ const BEST_SELLERS=[
   ["Soda","Green Apple Fruit Soda"],["Soda","Strawberry Fruit Soda"],["Floats","Chuckie Float"],["Floats","Dutchmill Float"]
 ];
 const BEST_SELLER_KEYS=new Set(BEST_SELLERS.map(([cat,nm])=>`${cat}||${nm}`));
-const CATEGORY_ORDER=["Frappe & Smoothies","Coffee Series","Matcha Series","Milk Tea Series","Soda","Floats","Specials","Snackies","Ice Cream"];
+const CATEGORY_ORDER=["Promos","Frappe & Smoothies","Coffee Series","Matcha Series","Milk Tea Series","Soda","Floats","Specials","Snackies","Ice Cream"];
 const cats=[...new Set([...CATEGORY_ORDER,...PRODUCTS.map(p=>p.category)])];
 function peso(n){const num=Number(n)||0;return "₱"+num.toLocaleString("en-PH",{minimumFractionDigits:Number.isInteger(num)?0:2,maximumFractionDigits:2})}
 function orderBestSellersFirst(items){
@@ -850,10 +851,33 @@ function renderTabs(){
   tabs.innerHTML=cats.map(c=>`<button type="button" class="${c===category?'active':''}" data-category="${escapeHtml(c)}">${escapeHtml(({"Frappe & Smoothies":"Frappe &\nSmoothies","Coffee Series":"Coffee\nSeries","Matcha Series":"Matcha\nSeries","Milk Tea Series":"Milktea\nSeries","Soda":"Soda","Floats":"Floats","Specials":"Specials","Snackies":"Snackies","Ice Cream":"Ice\nCream","Ice Creams":"Ice\nCream","Fruit Soda":"Soda"})[c]||c)}</button>`).join("");
   tabs.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>setCategory(btn.dataset.category)));
 }
+function addFruityPromoStore(picks,promo){
+ const group=crypto.randomUUID(),prices=promo.sizeKey==='16'?[86,86,85]:[99,99,99];
+ if(picks.length!==3)return false;
+ const latest=MenuStore.load();
+ for(const p of picks){
+  const now=latest.find(x=>x.productId===p.productId&&x.category===p.category);
+  if(!now||['not-available','unavailable','out-of-stock'].includes(now.availability)|| (now.sizeUnavailable?.standard||[]).includes(p.size)){
+   showActionToast('A promo drink is no longer available. Refresh the menu.');refreshManagedMenu();return false;
+  }
+ }
+ picks.forEach((p,i)=>cart.push({
+  key:group+'-'+i,productId:p.productId,name:p.name,category:p.category,
+  type:'standard',size:p.size,addons:{},price:prices[i],qty:1,food:false,
+  sweetness:'Normal',flavor:'',promoId:'fruity-trio-v1',promoGroup:group
+ }));
+ persist();render();renderOrder();openOrder();showActionToast('Fruity Trio · ₱'+promo.price+' added!');return true;
+}
 function render(){
   renderTabs();
   headerCategory.textContent=CATEGORY_LABELS[category]||category;
   sectionTitle.innerHTML=`<button class="sectionTitle sectionTitleButton" onclick="document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'})">${escapeHtml(CATEGORY_LABELS[category]||category)}</button>`;
+  if(category==='Promos'){
+    products.innerHTML=KBRFruityPromo.tiles({menu:()=>PRODUCTS,onAdd:addFruityPromoStore});
+    KBRFruityPromo.bind(products);
+    updateCartBar();
+    return;
+  }
   const items=specialItems(category);
   products.innerHTML=items.map(p=>{
     const badge=isBestSeller(p)?'<span class="best-seller-badge">Best Seller</span>':'';
@@ -864,6 +888,7 @@ function render(){
 }
 let swipeStartX=0, swipeStartY=0, swipeStartTime=0;
 const CATEGORY_LABELS={
+  "Promos":"🎉 Promos",
   "Specials":"Specials",
   "Milk Tea Series":"Milk Tea",
   "Coffee Series":"Coffee Drinks",
@@ -1986,7 +2011,14 @@ async function saveHistoryReceipt(index){
   try{await saveReceipt(r)}catch(err){console.error('History receipt save failed',err);alert('Could not save the receipt picture. Please try again.')}
 }
 
-function changeCartQty(i,d){cart[i].qty=Math.max(0,cart[i].qty+d);if(cart[i].qty===0)cart.splice(i,1);persist();render();renderOrder()}
+function changeCartQty(i,d){
+ const item=cart[i];if(!item)return;
+ if(item.promoGroup){
+  if(d>0){showActionToast('Add another complete combo from Promos.');return;}
+  cart=cart.filter(x=>x.promoGroup!==item.promoGroup);
+ }else{item.qty=Math.max(0,item.qty+d);if(item.qty===0)cart.splice(i,1);}
+ persist();render();renderOrder();
+}
 let cartDutyLastCheck=0;
 let cartDutyPending=null;
 function cartDutyPhoto(url){
@@ -2030,7 +2062,7 @@ function renderOrder(){
   if(serviceEl)serviceEl.textContent=customerServiceType?`Order type: ${serviceLabel(customerServiceType)}`:'Select Dine In or Take Out to begin.';
   cartDrawerTotal.innerHTML=`<span>Total</span><b>${peso(total)}</b>`;
   if(!cart.length){orderList.innerHTML='<div class="empty">Your cart is empty.<br>Add a drink to get started.</div>';return}
-  orderList.innerHTML=cart.map((x,i)=>`<div class="order-item"><div class="desc"><b>${escapeHtml(x.name)}</b><br><small>${x.type!=='standard'?x.type+' · ':''}${x.size}${x.flavor?` · ${x.flavor}`:''}${x.sweetness?` · ${x.sweetness}`:''}${unitAddonLabel(x)?' · '+escapeHtml(unitAddonLabel(x)):''} · ${peso(x.price)} each</small><div class="order-qty"><button onclick="changeCartQty(${i},-1)">−</button><b>${x.qty}</b><button onclick="changeCartQty(${i},1)">+</button></div></div><strong>${peso(x.price*x.qty)}</strong></div>`).join("");
+  orderList.innerHTML=cart.map((x,i)=>`<div class="order-item"><div class="desc"><b>${escapeHtml(x.name)}</b><br><small>${x.type!=='standard'?x.type+' · ':''}${x.size}${x.flavor?` · ${x.flavor}`:''}${x.sweetness?` · ${x.sweetness}`:''}${unitAddonLabel(x)?' · '+escapeHtml(unitAddonLabel(x)):''} · ${peso(x.price)} each</small><div class="order-qty"><button onclick="changeCartQty(${i},-1)" aria-label="${x.promoGroup?'Remove entire Fruity Trio combo':'Remove one item'}">${x.promoGroup?'Remove combo':'−'}</button><b>${x.promoGroup?'Promo':x.qty}</b>${x.promoGroup?'':`<button onclick="changeCartQty(${i},1)">+</button>`}</div></div><strong>${peso(x.price*x.qty)}</strong></div>`).join("");
 }
 function clearOrder(){if(confirm("Clear this order?")){cart=[];persist();render();renderOrder()}}
 function closeSelector(){selector.classList.remove("open")}
