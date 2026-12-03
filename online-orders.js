@@ -1218,7 +1218,7 @@ async function placeOrder(){
     const result=await rpc('kbr_submit_online_order_once',{p_request_id:requestId,...requestPayload});
     sessionStorage.removeItem('kbr_online_pending_submission_v1');
 
-    const sentItems=cart.map(x=>({name:x.name,qty:x.qty,size:x.size,sweetness:x.sweetness,flavor:x.flavor}));
+    const sentItems=cart.flatMap(x=>x.promoId==='fruity-trio-v1'?(x.picks||[]).map(n=>({name:n,qty:1,size:x.size,sweetness:'Normal',flavor:''})):[{name:x.name,qty:x.qty,size:x.size,sweetness:x.sweetness,flavor:x.flavor}]);
     cart=[];
     saveCart();
     renderCart();
