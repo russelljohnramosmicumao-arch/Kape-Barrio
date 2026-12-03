@@ -495,7 +495,7 @@ function renderCart(){
     <div class="cart-line">
       <div>
         <h4>${esc(item.name)}</h4>${item.unavailableSize?'<p style="color:#ad3030;font-weight:800">This size is unavailable. Please remove it and choose another size.</p>':''}
-        <p>${item.promoId&&item.promoId.startsWith('fruity-')?esc((item.picks||[]).join(' + '))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
+        <p>${item.promoId&&item.promoId.startsWith('fruity-')?esc((item.picks||[]).join(' + ')+(item.friesFlavor?' + Barkada Fries ('+item.friesFlavor+')':''))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
         <p>${item.paidByPoints
           ? `${Number(item.rewardPointsCost||0).toLocaleString('en-PH')} pts · Paid by Points`
           : `${money(item.unitPrice)} each`}</p>
