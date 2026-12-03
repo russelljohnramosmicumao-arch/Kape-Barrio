@@ -1,4 +1,4 @@
-const CACHE="kbr-ordering-fries-combo-art-v188";
+const CACHE="kbr-ordering-fries-bundles-v189";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
@@ -9,7 +9,7 @@ const CORE_ASSETS=[
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
- "./fruity-promos.js?v=dec-fries-promo-art-v10", "./images/fruity-trio-promo.svg?v=3", "./images/fruity-3-fries-hero.svg?v=1", "./images/fruity-2-fries-hero.svg?v=1","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
+ "./fruity-promos.js?v=dec-fries-bundles-v11", "./images/fruity-trio-promo.svg?v=3", "./images/fruity-3-fries-hero.svg?v=1", "./images/fruity-2-fries-hero.svg?v=1","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
  "./shifts.js?v=pin-7digit-v175","./sync.css?v=turnover-v3","./receipt-lines.js",
  "./images/mango-strawberry-smoothie-v2.png","./images/mango-strawberry-smoothie.png",
  "./icons/icon-512.png","./manager-access.js","./worker-clock.js",
