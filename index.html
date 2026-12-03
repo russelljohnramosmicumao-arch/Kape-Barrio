@@ -852,21 +852,33 @@ function renderTabs(){
   tabs.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>setCategory(btn.dataset.category)));
 }
 function addFruityPromoStore(picks,promo){
- const group=crypto.randomUUID(),prices=promo.sizeKey==='16'?[86,86,85]:[99,99,99];
- if(picks.length!==3)return false;
+ const group=crypto.randomUUID(),kind=promo.kind||0,required=kind===2?2:3;
+ if(picks.length!==required)return false;
  const latest=MenuStore.load();
+ const fresh=kind>0?latest.find(x=>x.name==='Fries'&&x.category==='Snackies'):null;
+ if(kind>0&&(!fresh||fresh.availability==='unavailable'||(fresh.flavorUnavailable||[]).includes(promo.friesFlavor)||(fresh.sizeUnavailable?.standard||[]).includes('Barkada'))){
+  showActionToast('Barkada Fries or its flavor is unavailable.');return false;
+ }
  for(const p of picks){
   const now=latest.find(x=>x.productId===p.productId&&x.category===p.category);
-  if(!now||['not-available','unavailable','out-of-stock'].includes(now.availability)|| (now.sizeUnavailable?.standard||[]).includes(p.size)){
+  if(!now||['not-available','unavailable','out-of-stock'].includes(now.availability)||(now.sizeUnavailable?.standard||[]).includes(p.size)){
    showActionToast('A promo drink is no longer available. Refresh the menu.');refreshManagedMenu();return false;
   }
  }
+ const id=['fruity-trio-v1','fruity-fries-three-v1','fruity-fries-two-v1'][kind];
+ const unitPrices=kind===2?picks.map(p=>p.regularPrice-5):(promo.sizeKey==='16'?[86,86,85]:[99,99,99]);
  picks.forEach((p,i)=>cart.push({
-  key:group+'-'+i,productId:p.productId,name:p.name,category:p.category,
-  type:'standard',size:p.size,addons:{},price:prices[i],qty:1,food:false,
-  sweetness:'Normal',flavor:'',promoId:'fruity-trio-v1',promoGroup:group
+   key:group+'-'+i,productId:p.productId,name:p.name,category:p.category,
+   type:'standard',size:p.size,addons:{},price:unitPrices[i],qty:1,food:false,
+   sweetness:'Normal',flavor:'',promoId:id,promoGroup:group
  }));
- persist();render();renderOrder();openOrder();showActionToast('Fruity Trio · ₱'+promo.price+' added!');return true;
+ if(kind>0)cart.push({
+  key:group+'-fries',productId:fresh.productId,name:'Fries',category:'Snackies',
+  type:'standard',size:'Barkada',addons:{},price:Number(fresh.prices[fresh.sizes.indexOf('Barkada')])-10,
+  qty:1,food:true,sweetness:'',flavor:promo.friesFlavor,promoId:id,promoGroup:group
+ });
+ persist();render();renderOrder();openOrder();
+ showActionToast('Bundle added · ₱'+promo.price);return true;
 }
 function render(){
   renderTabs();
@@ -2070,7 +2082,7 @@ function renderOrder(){
       const group=cart.filter(item=>item.promoGroup===x.promoGroup);
       const names=group.map(item=>item.name).join(' + ');
       const amount=group.reduce((sum,item)=>sum+item.price*item.qty,0);
-      return '<div class="order-item"><div class="desc"><b>🍓 Fruity Trio Promo · 3 Drinks</b><br><small>'
+      return '<div class="order-item"><div class="desc"><b>🍓 '+(x.promoId==='fruity-fries-two-v1'?'2 Drinks + Barkada Fries':x.promoId==='fruity-fries-three-v1'?'3 Drinks + Barkada Fries':'Fruity Trio Promo · 3 Drinks')+'</b><br><small>'
         +escapeHtml(names)+' · '+escapeHtml(x.size)+'</small><div class="order-qty"><button onclick="changeCartQty('+i+',-1)">Remove combo</button></div></div><strong>'+peso(amount)+'</strong></div>';
     }
     return `<div class="order-item"><div class="desc"><b>${escapeHtml(x.name)}</b><br><small>${x.type!=='standard'?x.type+' · ':''}${x.size}${x.flavor?` · ${x.flavor}`:''}${x.sweetness?` · ${x.sweetness}`:''}${unitAddonLabel(x)?' · '+escapeHtml(unitAddonLabel(x)):''} · ${peso(x.price)} each</small><div class="order-qty"><button onclick="changeCartQty(${i},-1)" aria-label="${x.promoGroup?'Remove entire Fruity Trio combo':'Remove one item'}">${x.promoGroup?'Remove combo':'−'}</button><b>${x.promoGroup?'Promo':x.qty}</b>${x.promoGroup?'':`<button onclick="changeCartQty(${i},1)">+</button>`}</div></div><strong>${peso(x.price*x.qty)}</strong></div>`;
