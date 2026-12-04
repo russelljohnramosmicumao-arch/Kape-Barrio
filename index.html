@@ -925,6 +925,7 @@ function addFruityPromoStore(picks,promo){
   }
  }
  const id=['fruity-trio-v1','fruity-fries-three-v1','fruity-fries-two-v1'][kind];
+ if(!livePromoRecords?.some(p=>p.id===id&&p.kind==='builtin')){showActionToast('This promotion has been disabled.');return false;}
  const unitPrices=kind===2?picks.map(p=>p.regularPrice-5):(promo.sizeKey==='16'?[86,86,85]:[99,99,99]);
  picks.forEach((p,i)=>cart.push({
    key:group+'-'+i,productId:p.productId,name:p.name,category:p.category,
