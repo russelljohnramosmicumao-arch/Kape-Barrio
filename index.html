@@ -870,13 +870,15 @@ function addFixedComboStore(record){
    ||!Number.isFinite(Number(product.prices?.[idx]))){
    showActionToast('One of the combo items is unavailable. Please choose another offer.');return false;
   }
-  for(let n=0;n<qty;n++)expanded.push({product,size,flavor:String(spec.flavor||''),regular:Number(product.prices[idx])});
+  for(let n=0;n<qty;n++)expanded.push({product,size,flavor:String(spec.flavor||''),regular:Number(product.prices[idx]),specified:spec.promoUnitPrice===undefined?null:Number(spec.promoUnitPrice)});
  }
- if(expanded.some(x=>x.regular<=0))return false;
+ if(expanded.some(x=>x.regular<=0||x.specified!==null&&(!Number.isFinite(x.specified)||x.specified<0||x.specified>x.regular)))return false;
+ const individuallyPriced=expanded.every(x=>x.specified!==null);
+ if(individuallyPriced&&Math.abs(expanded.reduce((sum,x)=>sum+Math.round(x.specified*100),0)-Math.round(amount*100))>0){showActionToast('Promo price configuration mismatch.');return false;}
  const base=expanded.reduce((sum,x)=>sum+x.regular,0),group=crypto.randomUUID(),totalCents=Math.round(amount*100);
  let distributed=0;
  expanded.forEach((x,i)=>{
-  const cents=i===expanded.length-1?totalCents-distributed:Math.floor(totalCents*x.regular/base);
+  const cents=individuallyPriced?Math.round(x.specified*100):(i===expanded.length-1?totalCents-distributed:Math.floor(totalCents*x.regular/base));
   distributed+=cents;
   cart.push({key:group+'-'+i,productId:x.product.productId,name:x.product.name,category:x.product.category,
     type:'standard',size:x.size,addons:{},price:cents/100,qty:1,food:!!x.product.food,
