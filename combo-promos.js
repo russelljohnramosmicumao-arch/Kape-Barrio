@@ -14,11 +14,16 @@ function tiles(records,menu,onAdd){
  const combos=records.filter(x=>x.kind==='fixed_combo');
  return combos.map(p=>{
   const selection=options(p,menu),unavailable=selection.some(x=>x.unavailable);
+  const theme=['fruit','dark','gold'].includes(p.config?.tileStyle)?p.config.tileStyle:'fruit';
+  const palette=theme==='dark'?'linear-gradient(125deg,#164b37,#1c8e64)':theme==='gold'?'linear-gradient(125deg,#ffb541,#f8e795)':'linear-gradient(125deg,#f2444f,#ffb53b)';
+  const pictures=selection.slice(0,4).map(x=>{const product=menu.find(y=>y.productId===x.productId);const image=String(product?.image||'');return image&&(/^(https:\/\/|images\/)/.test(image))?'<img src="'+esc(image)+'" alt="" style="width:26%;height:119px;object-fit:contain;filter:drop-shadow(0 5px 5px #5329144f)">':'<span style="font-size:46px">'+(x.food?'🍟':'🥤')+'</span>';}).join('');
+  const regular=selection.reduce((n,x)=>n+Number(x.regular)*Number(x.quantity||1),0);
+  const saved=Math.max(0,regular-Number(p.config.price||0));
   return '<button class="fruit-tile" type="button" data-combo-id="'+esc(p.id)+'" '+(unavailable?'disabled title="An included product is unavailable"':'')+'>'
-  +'<div class="fruit-promo-scene" style="height:132px;min-height:132px;display:grid;place-items:center"><span style="font-size:65px">🥤🍟</span></div>'
+  +'<div class="fruit-promo-scene" style="height:154px;min-height:154px;display:flex;align-items:center;justify-content:center;background:'+palette+'">'+(pictures||'<span style="font-size:65px">🥤🍟</span>')+(saved?'<span class="fruit-savings-badge">SAVE ₱'+saved.toFixed(2)+'</span>':'')+'</div>'
   +'<div class="fruit-tile-copy"><span class="fruit-promo-name">'+esc(p.title)+'</span><span class="fruit-promo-subtitle">'+esc(p.description)+'</span>'
   +'<span style="font-weight:850;font-size:23px">₱'+Number(p.config.price).toFixed(2)+'</span>'
-  +'<span class="fruit-tile-cta">'+(unavailable?'Temporarily unavailable':'View combo →')+'</span></div></button>';
+  +'<span class="fruit-tile-cta">'+(unavailable?'Temporarily unavailable':'Tap to choose combo →')+'</span></div></button>';
  }).join('');
 }
 function bind(root,records,menu,onAdd){
