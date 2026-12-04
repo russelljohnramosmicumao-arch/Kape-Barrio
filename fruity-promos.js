@@ -35,7 +35,7 @@ function tiles(config){
    disabled:false
   }
  ];
- return '<div class="fruit-tiles" style="grid-column:1/-1;width:100%">'+data.map((item,i)=>{
+ return '<div class="fruit-tiles" style="grid-column:1/-1;width:100%">'+data.map((item,i)=>{if(Array.isArray(config.enabledIds)&&!config.enabledIds.includes(['fruity-trio-v1','fruity-fries-three-v1','fruity-fries-two-v1'][i]))return '';
   const label=item.disabled?'Coming soon':i===0?'Tap to choose your 3 drinks →':i===1?'Tap to choose your combo →':'Tap to choose your 2 drinks →';
   return '<button class="fruit-tile" type="button" data-fruit="'+i+'"'
    +' aria-label="'+esc(item.title+(item.disabled?', coming soon':', tap to select bundle'))+'"'
