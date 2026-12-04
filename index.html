@@ -740,10 +740,12 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 <script src="receipt-lines.js"></script><script src="comp-payments.js?v=payment-labels-v3"></script>
 <script src="menu-defaults.js"></script>
 <script src="menu-store.js?v=flavor-stock-v2"></script>
-<script src="fruity-promos.js?v=dec-fries-bundles-v11"></script>
+<script src="fruity-promos.js?v=managed-promo-v12"></script><script src="combo-promos.js?v=combo-v1"></script>
 <script>
 const PRODUCTS = MenuStore.load();
 let category = "Promos"
+let livePromoRecords=null;
+let livePromoRefreshPending=false;
 // Always ask Dine In / Take Out for a new app session.
 // A previous service selection must not silently dismiss the welcome screen.
 // Keep the cart and unsynced order drafts untouched.
@@ -851,6 +853,63 @@ function renderTabs(){
   tabs.innerHTML=cats.map(c=>`<button type="button" class="${c===category?'active':''}" data-category="${escapeHtml(c)}">${escapeHtml(({"Frappe & Smoothies":"Frappe &\nSmoothies","Coffee Series":"Coffee\nSeries","Matcha Series":"Matcha\nSeries","Milk Tea Series":"Milktea\nSeries","Soda":"Soda","Floats":"Floats","Specials":"Specials","Snackies":"Snackies","Ice Cream":"Ice\nCream","Ice Creams":"Ice\nCream","Fruit Soda":"Soda"})[c]||c)}</button>`).join("");
   tabs.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>setCategory(btn.dataset.category)));
 }
+
+function addFixedComboStore(record){
+ if(!livePromoRecords?.some(p=>p.id===record.id&&p.kind==='fixed_combo')){showActionToast('This promotion is not currently available.');return false;}
+ const config=record.config||{},items=Array.isArray(config.items)?config.items:[],latest=MenuStore.load();
+ const amount=Number(config.price);
+ if(items.length<2||items.length>8||!Number.isFinite(amount)||amount<=0){showActionToast('Promo settings are incomplete.');return false;}
+ const expanded=[];
+ for(const spec of items){
+  const qty=Number(spec.quantity);
+  if(!Number.isInteger(qty)||qty<1||qty>20||expanded.length+qty>20){showActionToast('Invalid combo quantity.');return false;}
+  const product=latest.find(p=>p.productId===spec.productId&&p.category===spec.category);
+  const size=String(spec.size||''),idx=product?.sizes?.indexOf(size)??-1;
+  if(!product||idx<0||product.pricePending||['not-available','unavailable','out-of-stock'].includes(product.availability)
+   ||(product.sizeUnavailable?.standard||[]).includes(size)||(spec.flavor&&(product.flavorUnavailable||[]).includes(spec.flavor))
+   ||!Number.isFinite(Number(product.prices?.[idx]))){
+   showActionToast('One of the combo items is unavailable. Please choose another offer.');return false;
+  }
+  for(let n=0;n<qty;n++)expanded.push({product,size,flavor:String(spec.flavor||''),regular:Number(product.prices[idx])});
+ }
+ if(expanded.some(x=>x.regular<=0))return false;
+ const base=expanded.reduce((sum,x)=>sum+x.regular,0),group=crypto.randomUUID(),totalCents=Math.round(amount*100);
+ let distributed=0;
+ expanded.forEach((x,i)=>{
+  const cents=i===expanded.length-1?totalCents-distributed:Math.floor(totalCents*x.regular/base);
+  distributed+=cents;
+  cart.push({key:group+'-'+i,productId:x.product.productId,name:x.product.name,category:x.product.category,
+    type:'standard',size:x.size,addons:{},price:cents/100,qty:1,food:!!x.product.food,
+    sweetness:x.product.food?'':'Normal',flavor:x.flavor,promoId:record.id,promoTitle:record.title,promoGroup:group});
+ });
+ persist();render();renderOrder();openOrder();
+ showActionToast('Combo added · ₱'+amount.toFixed(2));return true;
+}
+async function refreshLivePromoCatalog(){
+ if(livePromoRefreshPending||document.hidden)return;
+ livePromoRefreshPending=true;
+ try{
+  const cfg=window.KBR_SYNC_CONFIG;
+  if(!cfg?.url||!cfg?.key)throw Error('Promo configuration unavailable');
+  const response=await fetch(cfg.url+'/rest/v1/rpc/kbr_promo_live',{method:'POST',
+    headers:{apikey:cfg.key,Authorization:'Bearer '+cfg.key,'Content-Type':'application/json'},
+    body:'{}',cache:'no-store'});
+  if(!response.ok)throw Error('Promo request failed');
+  const rows=await response.json();
+  if(!Array.isArray(rows))throw Error('Invalid promo list');
+  const changed=JSON.stringify(rows)!==JSON.stringify(livePromoRecords);
+  livePromoRecords=rows;
+  if(changed&&category==='Promos')render();
+ }catch(e){
+  console.warn('Cannot refresh promotions:',e.message);
+  if(livePromoRecords===null&&category==='Promos'){
+   products.innerHTML='<div style="grid-column:1/-1;padding:24px;text-align:center;color:#70432d">Promos temporarily unavailable. Please check your connection or refresh.</div>';
+  }
+ }finally{livePromoRefreshPending=false;}
+}
+window.addEventListener('load',()=>{refreshLivePromoCatalog();setInterval(()=>{if(category==='Promos')refreshLivePromoCatalog()},30000)});
+window.addEventListener('focus',refreshLivePromoCatalog);
+
 function addFruityPromoStore(picks,promo){
  const group=crypto.randomUUID(),kind=promo.kind||0,required=kind===2?2:3;
  if(picks.length!==required)return false;
@@ -885,8 +944,18 @@ function render(){
   headerCategory.textContent=CATEGORY_LABELS[category]||category;
   sectionTitle.innerHTML=`<button class="sectionTitle sectionTitleButton" onclick="document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'})">${escapeHtml(CATEGORY_LABELS[category]||category)}</button>`;
   if(category==='Promos'){
-    products.innerHTML=KBRFruityPromo.tiles({menu:()=>PRODUCTS,onAdd:addFruityPromoStore});
-    KBRFruityPromo.bind(products);
+    if(!livePromoRecords){
+      products.innerHTML='<div style="grid-column:1/-1;padding:24px;text-align:center;color:#644730">Checking current promotions…</div>';
+      if(!livePromoRefreshPending)refreshLivePromoCatalog();
+    }else{
+      const ids=livePromoRecords.filter(p=>p.kind==='builtin').map(p=>p.id);
+      const existing=KBRFruityPromo.tiles({menu:()=>PRODUCTS,onAdd:addFruityPromoStore,enabledIds:ids});
+      const custom=KBRComboPromo.tiles(livePromoRecords,PRODUCTS,addFixedComboStore);
+      const any=ids.length||livePromoRecords.some(p=>p.kind==='fixed_combo');
+      products.innerHTML=any?existing+('<div class="fruit-tiles" style="grid-column:1/-1;width:100%">'+custom+'</div>'):'<div style="grid-column:1/-1;padding:28px;text-align:center;color:#6f5944">No promotions available right now.</div>';
+      KBRFruityPromo.bind(products);
+      KBRComboPromo.bind(products,livePromoRecords,PRODUCTS,addFixedComboStore);
+    }
     updateCartBar();
     return;
   }
@@ -2082,7 +2151,7 @@ function renderOrder(){
       const group=cart.filter(item=>item.promoGroup===x.promoGroup);
       const names=group.map(item=>item.name==='Fries'?'Barkada Fries · '+item.flavor:item.name).join(' + ');
       const amount=group.reduce((sum,item)=>sum+item.price*item.qty,0);
-      return '<div class="order-item"><div class="desc"><b>🍓 '+(x.promoId==='fruity-fries-two-v1'?'2 Drinks + Barkada Fries':x.promoId==='fruity-fries-three-v1'?'3 Drinks + Barkada Fries':'Fruity Trio Promo · 3 Drinks')+'</b><br><small>'
+      return '<div class="order-item"><div class="desc"><b>🍓 '+(x.promoTitle||(x.promoId==='fruity-fries-two-v1'?'2 Drinks + Barkada Fries':x.promoId==='fruity-fries-three-v1'?'3 Drinks + Barkada Fries':'Fruity Trio Promo · 3 Drinks'))+'</b><br><small>'
         +escapeHtml(names)+' · '+escapeHtml(x.size)+'</small><div class="order-qty"><button onclick="changeCartQty('+i+',-1)">Remove combo</button></div></div><strong>'+peso(amount)+'</strong></div>';
     }
     return `<div class="order-item"><div class="desc"><b>${escapeHtml(x.name)}</b><br><small>${x.type!=='standard'?x.type+' · ':''}${x.size}${x.flavor?` · ${x.flavor}`:''}${x.sweetness?` · ${x.sweetness}`:''}${unitAddonLabel(x)?' · '+escapeHtml(unitAddonLabel(x)):''} · ${peso(x.price)} each</small><div class="order-qty"><button onclick="changeCartQty(${i},-1)" aria-label="${x.promoGroup?'Remove entire Fruity Trio combo':'Remove one item'}">${x.promoGroup?'Remove combo':'−'}</button><b>${x.promoGroup?'Promo':x.qty}</b>${x.promoGroup?'':`<button onclick="changeCartQty(${i},1)">+</button>`}</div></div><strong>${peso(x.price*x.qty)}</strong></div>`;
