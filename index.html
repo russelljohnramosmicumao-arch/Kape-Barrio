@@ -854,11 +854,11 @@ function renderTabs(){
   tabs.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>setCategory(btn.dataset.category)));
 }
 
-function addFixedComboStore(record){
+function addFixedComboStore(record,chosen=[]){
  if(!livePromoRecords?.some(p=>p.id===record.id&&p.kind==='fixed_combo')){showActionToast('This promotion is not currently available.');return false;}
  const config=record.config||{},items=Array.isArray(config.items)?config.items:[],latest=MenuStore.load();
- const amount=Number(config.price);
- if(items.length<2||items.length>8||!Number.isFinite(amount)||amount<=0){showActionToast('Promo settings are incomplete.');return false;}
+ const amount=Number(config.price),choiceGroups=Array.isArray(config.choiceGroups)?config.choiceGroups:[];
+ if(items.length+choiceGroups.length<1||items.length>8||choiceGroups.length>3||!Number.isFinite(amount)||amount<=0){showActionToast('Promo settings are incomplete.');return false;}
  const expanded=[];
  for(const spec of items){
   const qty=Number(spec.quantity);
@@ -872,6 +872,21 @@ function addFixedComboStore(record){
   }
   for(let n=0;n<qty;n++)expanded.push({product,size,flavor:String(spec.flavor||''),regular:Number(product.prices[idx]),specified:spec.promoUnitPrice===undefined?null:Number(spec.promoUnitPrice)});
  }
+ for(let i=0;i<choiceGroups.length;i++){
+  const group=choiceGroups[i],options=Array.isArray(group.options)?group.options:[],selected=chosen.filter(x=>x.groupIndex===i);
+  if(options.length<2||selected.length!==Number(group.choose)||!Number.isFinite(Number(group.promoUnitPrice))){showActionToast('Choose exactly '+group.choose+' options.');return false;}
+  for(const pick of selected){
+   const choice=options.find(o=>o.productId===pick.productId&&o.size===pick.size);
+   if(!choice){showActionToast('Invalid combo choice.');return false;}
+   const product=latest.find(p=>p.productId===choice.productId&&p.category===choice.category),idx=product?.sizes?.indexOf(choice.size)??-1;
+   if(!product||idx<0||product.pricePending||['unavailable','not-available','out-of-stock'].includes(product.availability)
+    ||(product.sizeUnavailable?.standard||[]).includes(choice.size)||!Number.isFinite(Number(product.prices?.[idx]))){
+     showActionToast('One of the selected drinks is unavailable.');return false;
+   }
+   expanded.push({product,size:choice.size,flavor:'',regular:Number(product.prices[idx]),specified:Number(group.promoUnitPrice)});
+  }
+ }
+ if(expanded.length>20){showActionToast('Combo has too many products.');return false;}
  if(expanded.some(x=>x.regular<=0||x.specified!==null&&(!Number.isFinite(x.specified)||x.specified<0||x.specified>x.regular)))return false;
  const individuallyPriced=expanded.every(x=>x.specified!==null);
  if(individuallyPriced&&Math.abs(expanded.reduce((sum,x)=>sum+Math.round(x.specified*100),0)-Math.round(amount*100))>0){showActionToast('Promo price configuration mismatch.');return false;}
