@@ -1,6 +1,6 @@
 'use strict';
 window.KBRDeferred=(()=>{
-let accounts=[],entries=[],employeeLinks=[],loading=false,visibleCustomerGroups=[];const expandedCustomers=new Set();
+let accounts=[],entries=[],employeeLinks=[],orderDetails=new Map(),loading=false,visibleCustomerGroups=[];const expandedCustomers=new Set();
 function money(n){return peso(Number(n)||0);}
 function cashPad(id,amounts){return `<div class="barista-cash-layout" style="grid-template-columns:1fr 1fr"><div class="cash-pane"><div class="cash-quick-title">Quick cash</div><div class="cash-quick-buttons">${amounts.map(n=>`<button type="button" onclick="KBRDeferred.cashQuick('${id}',${n})">₱${n}</button>`).join('')}</div><p class="muted">Quick cash fills the amount applied, up to the bill balance.</p></div><div class="cash-pane"><div class="cash-quick-title">Cash keypad</div><div class="cash-keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" onclick="KBRDeferred.cashKey('${id}','${n}')">${n}</button>`).join('')}<button type="button" class="cash-key-action" onclick="KBRDeferred.cashKey('${id}','clear')">Clear</button><button type="button" onclick="KBRDeferred.cashKey('${id}','0')">0</button><button type="button" onclick="KBRDeferred.cashKey('${id}','back')" aria-label="Delete last digit">⌫</button><button type="button" onclick="KBRDeferred.cashKey('${id}','.')">.</button></div></div></div>`;}
 function cashQuick(id,amount){const input=document.getElementById(id);if(!input)return;input.value=String(Math.min(amount,input.max!==''&&Number.isFinite(Number(input.max))?Number(input.max):amount));input.form?.oninput?.({target:input});}
@@ -23,7 +23,22 @@ async function refresh(){
   const ids=nextAccounts.map(a=>a.order_id).filter(Boolean);
   const nextEntries=ids.length?await KBRCloud.rows('/rest/v1/kbr_payment_entries?select=*&order_id=in.('+ids.join(',')+')&order=recorded_at.asc'):[];
   const nextLinks=await KBRCloud.rpc('kbr_employee_pay_later_links_snapshot',{});
-  accounts=nextAccounts;entries=nextEntries;employeeLinks=Array.isArray(nextLinks)?nextLinks:[];
+  // Get the original order contents for every Pay Later bill, including completed
+  // orders that may no longer be present in the active Barista lists.
+  const details=new Map();
+  for(let start=0;start<ids.length;start+=80){
+   const batch=ids.slice(start,start+80);
+   const orders=await KBRCloud.rows('/rest/v1/kbr_orders?select=id,data,receipt&id=in.('+batch.join(',')+')');
+   for(const row of orders){
+    const order=row.data||{},receipt=row.receipt||{};
+    details.set(row.id,{
+     ...order,
+     items:Array.isArray(order.items)&&order.items.length?order.items:Array.isArray(receipt.items)?receipt.items:[],
+     no:order.no??receipt.no??''
+    });
+   }
+  }
+  accounts=nextAccounts;entries=nextEntries;employeeLinks=Array.isArray(nextLinks)?nextLinks:[];orderDetails=details;
   render();
  }catch(e){
   const host=document.getElementById('baristaPayLaterView');
@@ -31,7 +46,7 @@ async function refresh(){
  }finally{loading=false;}
 }
 function dateTime(value){const date=new Date(value);return Number.isNaN(date.getTime())?'Date not recorded':date.toLocaleString('en-PH',{timeZone:'Asia/Manila'});}
-function billOrder(a){return [...pendingOrders,...servedUnpaidOrders,...unservedPaidOrders].find(o=>o._cloudId===a.order_id)||history.find(r=>r._cloudId===a.order_id);}
+function billOrder(a){return orderDetails.get(a.order_id)||[...pendingOrders,...servedUnpaidOrders,...unservedPaidOrders].find(o=>o._cloudId===a.order_id)||history.find(r=>r._cloudId===a.order_id);}
 function orderLines(order){
  const items=Array.isArray(order?.items)?order.items:[];
  const grouped=new Map();
@@ -67,7 +82,7 @@ function customerTransactions(group){
  const ids=new Set(group.bills.map(a=>a.order_id));
  const historyRows=group.bills.map(a=>{
   const order=billOrder(a);
-  return {date:a.created_at,kind:'order',label:'Ordered'+(order?.no?' · #'+order.no:''),amount:Number(a.total)||0};
+  return {date:a.created_at,kind:'order',label:'Ordered'+(order?.no?' · #'+order.no:''),details:orderLines(order),amount:Number(a.total)||0};
  }).concat(entries.filter(e=>ids.has(e.order_id)).map(e=>({
   date:e.recorded_at,kind:'payment',label:'Payment · '+(e.method==='gcash'?'GCash':'Cash'),amount:-(Number(e.amount)||0)
  })));
@@ -77,9 +92,10 @@ function customerTransactions(group){
   +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">'
   +'<thead><tr><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1">Date</th><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1">Transaction</th><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1;text-align:right">Total</th></tr></thead><tbody>'
   +historyRows.map(x=>'<tr><td style="padding:9px 5px;border-bottom:1px solid #eee6dc;white-space:nowrap">'+escapeHtml(dateTime(x.date))+'</td>'
-  +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc">'+escapeHtml(x.label)+'</td>'
-  +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc;text-align:right;white-space:nowrap;color:'+(x.kind==='payment'?'#286a45':'inherit')+';font-weight:700">'
-  +(x.kind==='payment'?'−':'+')+money(Math.abs(x.amount))+'</td></tr>').join('')
+  +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc"><b>'+escapeHtml(x.label)+'</b>'
+  +(x.kind==='order'?'<div style="margin-top:5px;font-size:12px;line-height:1.5;color:#725d4b">'+x.details+'</div>':'')+'</td>'
+  +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc;text-align:right;white-space:nowrap;color:'+(x.kind==='payment'?'#21804b':'#b42318')+';font-weight:700">'
+  +(x.kind==='order'?'−':'')+money(Math.abs(x.amount))+'</td></tr>').join('')
   +'</tbody></table></div></div>';
 }
 function toggleCustomer(index){
