@@ -207,6 +207,14 @@ window.KBRBaristaDrinks={available:()=>claimDay===shopDay()&&claimedNames!==null
    return false;
   }
 
+  if(operation.rpcName==='kbr_collect_customer_payment'&&row?.ok){
+   localStorage.removeItem(queueKey);
+   await loadOrders();
+   display();ui.close();
+   if(window.KBRDeferred)await KBRDeferred.refresh();
+   cloud.status('Connected · customer payment recorded');
+   return true;
+  }
   applyRow(row);
   if(operation.cartAfter){cart=operation.cartAfter;persist();renderOrder();}
   localStorage.removeItem(queueKey);
@@ -308,7 +316,7 @@ window.KBRBaristaDrinks={available:()=>claimDay===shopDay()&&claimedNames!==null
  };
  window.chooseBaristaDrink=person=>{ui.screen('Barista Drink — '+person,'Enter this barista’s own drink passcode.',[['Back',()=>ui.close()]]);const form=document.createElement('form');form.innerHTML='<label>Drink passcode<input name="code" type="password" inputmode="numeric" pattern="[0-9]{4,10}" maxlength="10" autocomplete="off" required></label><button type="submit">Redeem drink</button>';document.querySelector('#cloudScreen .cloud-box').append(form);form.onsubmit=e=>{e.preventDefault();const code=form.elements.code.value;form.elements.code.value='';window.authorizeCompPayment('barista-drink',person,code);};};
  window.savePaymentArrangement=async(rpcName,args)=>{
-  if(!['kbr_arrange_payment','kbr_collect_payment'].includes(rpcName))return;
+  if(!['kbr_arrange_payment','kbr_collect_payment','kbr_collect_customer_payment'].includes(rpcName))return;
   if(!ready||busy||polling||cloud.read(queueKey)||cloud.read(draftKey)){showActionToast('Connecting or saving… please try again.');return;}
   busy=true;const op={rpcName,args};
   try{localStorage.setItem(queueKey,JSON.stringify(op));ui.screen('Saving payment…','Please wait for confirmation.');await flushUpdate(op);}
