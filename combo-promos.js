@@ -15,7 +15,7 @@ function choiceGroups(record,menu){
 function art(record){const url=String(record?.config?.imageUrl||'');return /^https:\/\/wkyyuyyfauyhpivebrdg\.supabase\.co\/storage\/v1\/object\/public\/kbr-promo-tiles\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/.test(url)?url:''}
 function tiles(records,menu){
  return records.filter(x=>x.kind==='fixed_combo').map(p=>{
-  const selection=fixed(p,menu),groups=choiceGroups(p,menu),blocked=selection.some(x=>x.unavailable)||groups.some(g=>g.validOptions.length<2);
+  const selection=fixed(p,menu),groups=choiceGroups(p,menu),blocked=selection.some(x=>x.unavailable)||groups.some(g=>g.validOptions.length<1);
   const theme=['fruit','dark','gold'].includes(p.config?.tileStyle)?p.config.tileStyle:'fruit';
   const palette=theme==='dark'?'linear-gradient(125deg,#164b37,#1c8e64)':theme==='gold'?'linear-gradient(125deg,#ffb541,#f8e795)':'linear-gradient(125deg,#f2444f,#ffb53b)';
   const image=art(p),visible=selection.concat(groups.flatMap(x=>x.validOptions)).slice(0,4);
@@ -35,7 +35,7 @@ function bind(root,records,menu,onAdd){
   const promo=records.find(p=>p.id===b.dataset.comboId&&p.kind==='fixed_combo');
   if(!promo)return;
   const selection=fixed(promo,menu),groups=choiceGroups(promo,menu);
-  if(selection.some(x=>x.unavailable)||groups.some(g=>g.validOptions.length<2))return;
+  if(selection.some(x=>x.unavailable)||groups.some(g=>g.validOptions.length<1))return;
   let selected=groups.map(()=>[]);
   if(!modal){modal=document.createElement('div');modal.className='fruit-overlay';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal)close()})}
   function paint(){
