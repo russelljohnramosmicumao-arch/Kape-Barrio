@@ -874,7 +874,7 @@ function addFixedComboStore(record,chosen=[]){
  }
  for(let i=0;i<choiceGroups.length;i++){
   const group=choiceGroups[i],options=Array.isArray(group.options)?group.options:[],selected=chosen.filter(x=>x.groupIndex===i);
-  if(options.length<2||selected.length!==Number(group.choose)||!Number.isFinite(Number(group.promoUnitPrice))){showActionToast('Choose exactly '+group.choose+' options.');return false;}
+  if(options.length<1||selected.length!==Number(group.choose)||!Number.isFinite(Number(group.promoUnitPrice))){showActionToast('Choose exactly '+group.choose+' options.');return false;}
   for(const pick of selected){
    const choice=options.find(o=>o.productId===pick.productId&&o.size===pick.size);
    if(!choice){showActionToast('Invalid combo choice.');return false;}
