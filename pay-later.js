@@ -63,6 +63,30 @@ function orderLines(order){
 function billDetails(a){const order=billOrder(a),payments=entries.filter(e=>e.order_id===a.order_id).sort((x,y)=>new Date(x.recorded_at)-new Date(y.recorded_at)),paid=Number(a.balance)===0;
  return `<section class="barista-order-card" style="margin:12px 0 0"><b>Order #${escapeHtml(String(order?.no||''))}</b><p>Ordered: ${escapeHtml(order?.date&&order?.time?order.date+' · '+order.time:dateTime(a.created_at))}<br>Pay Later recorded: ${escapeHtml(dateTime(a.created_at))}</p><div>${orderLines(order)}</div><p>Bill: ${money(a.total)} · Cash paid: ${money(a.cash_paid)} · GCash paid: ${money(a.gcash_paid)}<br><b>${paid?'Fully paid':'Remaining: '+money(a.balance)}</b></p><b>Payments</b>${payments.map(e=>`<div class="history-thumb-item" style="font-size:14px;margin-top:8px"><span>${escapeHtml(dateTime(e.recorded_at))} · ${e.method==='cash'?'Cash':'GCash'}</span><span>${money(e.amount)}</span></div>`).join('')||'<p>No payments yet.</p>'}${paid?`<p><b>Fully paid on:</b> ${escapeHtml(dateTime(payments.at(-1)?.recorded_at||a.created_at))}</p>`:''}</section>`;
 }
+function customerTransactions(group){
+ const ids=new Set(group.bills.map(a=>a.order_id));
+ const historyRows=group.bills.map(a=>{
+  const order=billOrder(a);
+  return {date:a.created_at,kind:'order',label:'Ordered'+(order?.no?' · #'+order.no:''),amount:Number(a.total)||0};
+ }).concat(entries.filter(e=>ids.has(e.order_id)).map(e=>({
+  date:e.recorded_at,kind:'payment',label:'Payment · '+(e.method==='gcash'?'GCash':'Cash'),amount:-(Number(e.amount)||0)
+ })));
+ historyRows.sort((a,b)=>new Date(b.date)-new Date(a.date));
+ return '<div style="margin-top:14px;border-top:1px solid #e4d6c9;padding-top:12px">'
+  +'<b style="display:block;margin-bottom:9px">Transactions</b>'
+  +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">'
+  +'<thead><tr><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1">Date</th><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1">Transaction</th><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1;text-align:right">Total</th></tr></thead><tbody>'
+  +historyRows.map(x=>'<tr><td style="padding:9px 5px;border-bottom:1px solid #eee6dc;white-space:nowrap">'+escapeHtml(dateTime(x.date))+'</td>'
+  +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc">'+escapeHtml(x.label)+'</td>'
+  +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc;text-align:right;white-space:nowrap;color:'+(x.kind==='payment'?'#286a45':'inherit')+';font-weight:700">'
+  +(x.kind==='payment'?'−':'+')+money(Math.abs(x.amount))+'</td></tr>').join('')
+  +'</tbody></table></div></div>';
+}
+function toggleCustomer(index){
+ const group=visibleCustomerGroups[Number(index)];if(!group)return;
+ if(expandedCustomers.has(group.key))expandedCustomers.delete(group.key);else expandedCustomers.add(group.key);
+ render();
+}
 function render(){
  const host=document.getElementById('baristaPayLaterView');if(!host)return;
  const active=accounts.filter(a=>!a.cancelled&&a.customer_name),balance=active.reduce((sum,a)=>sum+Math.max(0,Number(a.balance)||0),0),groups=new Map();
@@ -72,26 +96,30 @@ function render(){
   const group=groups.get(key);group.bills.push(a);group.balance+=Math.max(0,Number(a.balance)||0);
  }
  host.innerHTML='<h3>Pay Later / Utang</h3><p>Total outstanding: <b>'+money(balance)+'</b></p>'
-  +'<p class="muted" style="font-size:12px">Payments are collected per customer and allocated to their oldest unpaid orders. Individual transactions remain available for checking.</p>'
+  +'<p class="muted" style="font-size:12px">Tap a customer tile to see all orders and payments in date order. Payments are applied to the oldest unpaid bills first.</p>'
   +'<label><input id="showSettledBills" type="checkbox" '+(window.kbrShowSettled?'checked':'')+'> Show fully paid customers</label>'
   +'<button class="secondary" onclick="KBRDeferred.refresh()">Refresh</button><div id="deferredBills" class="history-thumb-grid" style="align-items:start"></div>';
  const toggle=document.getElementById('showSettledBills');
  toggle.onchange=()=>{window.kbrShowSettled=toggle.checked;render();};
  visibleCustomerGroups=[...groups.values()].filter(g=>g.balance>0||window.kbrShowSettled);
  document.getElementById('deferredBills').innerHTML=visibleCustomerGroups.length?visibleCustomerGroups.map((g,i)=>{
-  const open=expandedCustomers.has(g.key),outstanding=g.bills.filter(a=>Number(a.balance)>0),sorted=[...outstanding].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  const open=expandedCustomers.has(g.key),outstanding=g.bills.filter(a=>Number(a.balance)>0);
   const linked=outstanding.map(a=>employeeLinks.find(l=>l.order_id===a.order_id)).filter(Boolean);
   const alreadyLinked=linked.length===outstanding.length&&linked.length>0&&linked.every(l=>l.barista_id===linked[0].barista_id);
-  return '<section class="history-thumb" style="padding:16px;grid-column:'+(open?'1 / -1':'auto')+'" data-customer-key="'+escapeHtml(g.key)+'">'
+  return '<section class="history-thumb" style="padding:16px;grid-column:'+(open?'1 / -1':'auto')+';cursor:pointer" data-customer-index="'+i+'" tabindex="0" aria-label="'+escapeHtml(g.name)+' Pay Later transactions, '+(open?'collapse':'expand')+'">'
    +'<div class="history-thumb-head"><b>'+escapeHtml(g.name)+'</b><span class="history-thumb-total">'+money(g.balance)+'</span></div>'
-   +'<div class="history-thumb-meta">'+outstanding.length+' unpaid '+(outstanding.length===1?'order':'orders')+' · One combined balance</div>'
-   +(sorted.length?'<div class="history-thumb-items" style="margin:10px 0">'+sorted.slice(0,4).map(a=>'<div>Order #'+escapeHtml(String(billOrder(a)?.no||''))+' · '+money(a.balance)+'</div>').join('')+(sorted.length>4?'<div>+'+(sorted.length-4)+' more unpaid orders</div>':'')+'</div>':'')
+   +'<div class="history-thumb-meta">'+outstanding.length+' unpaid '+(outstanding.length===1?'order':'orders')+' · Tap to '+(open?'hide':'view')+' transactions '+(open?'▴':'▾')+'</div>'
    +(g.balance>0?'<button type="button" onclick="KBRDeferred.collectCustomer('+i+')" style="width:100%;margin-top:12px;background:#286a45;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800">Record Payment · Partial / Pay All</button>':'<p><b>Fully paid</b></p>')
    +(outstanding.length?'<div style="margin-top:9px">'+(alreadyLinked?'<div style="color:#24643b;font-weight:800">✓ Linked to '+escapeHtml(linked[0].employee_name)+' · Approved by '+escapeHtml(linked[0].approved_by)+'</div>':'<button type="button" class="secondary" onclick="KBRDeferred.linkCustomer('+i+')" style="width:100%">🔗 Link to Barista'+(linked.length?' · Finish remaining links':'')+'</button>')+'</div>':'')
-   +'<details style="margin-top:14px" '+(open?'open':'')+' data-customer-detail="'+i+'"><summary style="cursor:pointer;font-weight:700;color:#64442b">View individual orders & payment history</summary><div style="margin-top:12px">'+g.bills.map(billDetails).join('')+'</div></details>'
+   +(open?customerTransactions(g):'')
    +'</section>';
  }).join(''):'<p>No outstanding Pay Later bills.</p>';
- host.querySelectorAll('[data-customer-detail]').forEach(el=>el.ontoggle=()=>{const g=visibleCustomerGroups[Number(el.dataset.customerDetail)];if(!g)return;if(el.open)expandedCustomers.add(g.key);else expandedCustomers.delete(g.key)});
+ host.querySelectorAll('[data-customer-index]').forEach(el=>{
+  el.onclick=event=>{if(event.target.closest('button,a,input,select,textarea,label'))return;toggleCustomer(el.dataset.customerIndex)};
+  el.onkeydown=event=>{
+   if((event.key==='Enter'||event.key===' ')&&event.target===el){event.preventDefault();toggleCustomer(el.dataset.customerIndex);}
+  };
+ });
 }
 function collectCustomer(index){
  const group=visibleCustomerGroups[Number(index)];if(!group||!Number.isFinite(group.balance)||group.balance<=0)return;
@@ -161,4 +189,4 @@ async function linkCustomer(index){
  };
 }
 function collect(id){const a=accounts.find(a=>a.order_id===id);if(!a)return;KBRSyncUI.screen('Record payment',a.customer_name+' · Remaining '+money(a.balance),[['Back',()=>KBRSyncUI.close()]]);const form=document.createElement('form');document.querySelector('#cloudScreen .cloud-box').classList.add('wide-payment');form.innerHTML=`<label>Amount paid<input id="deferredCollectionCash" name="amount" type="text" readonly inputmode="decimal" pattern="[0-9]+([.][0-9]{0,2})?" max="${a.balance}" required></label>${cashPad('deferredCollectionCash',[5,10,15,20])}<label>Payment method<select name="method"><option value="cash">Cash</option><option value="gcash">GCash</option></select></label><button type="submit">Save payment received</button>`;document.querySelector('#cloudScreen .cloud-box').append(form);form.onsubmit=async e=>{e.preventDefault();if(!Number.isFinite(Number(form.elements.amount.value))||Number(form.elements.amount.value)<=0||Number(form.elements.amount.value)>Number(a.balance)){alert('Enter a positive amount up to the remaining balance.');return;}await window.savePaymentArrangement('kbr_collect_payment',{p_order:id,p_amount:Number(form.elements.amount.value),p_method:form.elements.method.value,p_operation:KBRCloud.uuid()});};}
-return {panel,refresh,render,collect,collectCustomer,linkCustomer,cashQuick,cashKey};})();
+return {panel,refresh,render,collect,collectCustomer,linkCustomer,toggleCustomer,cashQuick,cashKey};})();
