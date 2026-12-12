@@ -79,8 +79,11 @@ function billDetails(a){const order=billOrder(a),payments=entries.filter(e=>e.or
  return `<section class="barista-order-card" style="margin:12px 0 0"><b>Order #${escapeHtml(String(order?.no||''))}</b><p>Ordered: ${escapeHtml(order?.date&&order?.time?order.date+' · '+order.time:dateTime(a.created_at))}<br>Pay Later recorded: ${escapeHtml(dateTime(a.created_at))}</p><div>${orderLines(order)}</div><p>Bill: ${money(a.total)} · Cash paid: ${money(a.cash_paid)} · GCash paid: ${money(a.gcash_paid)}<br><b>${paid?'Fully paid':'Remaining: '+money(a.balance)}</b></p><b>Payments</b>${payments.map(e=>`<div class="history-thumb-item" style="font-size:14px;margin-top:8px"><span>${escapeHtml(dateTime(e.recorded_at))} · ${e.method==='cash'?'Cash':'GCash'}</span><span>${money(e.amount)}</span></div>`).join('')||'<p>No payments yet.</p>'}${paid?`<p><b>Fully paid on:</b> ${escapeHtml(dateTime(payments.at(-1)?.recorded_at||a.created_at))}</p>`:''}</section>`;
 }
 function customerTransactions(group){
- const ids=new Set(group.bills.map(a=>a.order_id));
- const historyRows=group.bills.map(a=>{
+ // Show only bills that still have an outstanding balance. Keep payments
+ // against partially paid bills, but hide fully settled bills and their history.
+ const unpaidBills=group.bills.filter(a=>Number(a.balance)>0);
+ const ids=new Set(unpaidBills.map(a=>a.order_id));
+ const historyRows=unpaidBills.map(a=>{
   const order=billOrder(a);
   return {date:a.created_at,kind:'order',label:'Ordered'+(order?.no?' · #'+order.no:''),details:orderLines(order),amount:Number(a.total)||0};
  }).concat(entries.filter(e=>ids.has(e.order_id)).map(e=>({
@@ -88,15 +91,15 @@ function customerTransactions(group){
  })));
  historyRows.sort((a,b)=>new Date(b.date)-new Date(a.date));
  return '<div style="margin-top:14px;border-top:1px solid #e4d6c9;padding-top:12px">'
-  +'<b style="display:block;margin-bottom:9px">Transactions</b>'
-  +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">'
+  +'<b style="display:block;margin-bottom:9px">Unpaid Transactions</b>'
+  +(!historyRows.length?'<p style="color:#806d5b">All orders are fully paid. No active transactions.</p>':'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">'
   +'<thead><tr><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1">Date</th><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1">Transaction</th><th style="padding:8px 5px;border-bottom:1px solid #ddd0c1;text-align:right">Total</th></tr></thead><tbody>'
   +historyRows.map(x=>'<tr><td style="padding:9px 5px;border-bottom:1px solid #eee6dc;white-space:nowrap">'+escapeHtml(dateTime(x.date))+'</td>'
   +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc"><b>'+escapeHtml(x.label)+'</b>'
   +(x.kind==='order'?'<div style="margin-top:5px;font-size:12px;line-height:1.5;color:#725d4b">'+x.details+'</div>':'')+'</td>'
   +'<td style="padding:9px 5px;border-bottom:1px solid #eee6dc;text-align:right;white-space:nowrap;color:'+(x.kind==='payment'?'#21804b':'#b42318')+';font-weight:700">'
   +(x.kind==='order'?'−':'')+money(Math.abs(x.amount))+'</td></tr>').join('')
-  +'</tbody></table></div></div>';
+  +'</tbody></table></div>')+'</div>';
 }
 function toggleCustomer(index){
  const group=visibleCustomerGroups[Number(index)];if(!group)return;
