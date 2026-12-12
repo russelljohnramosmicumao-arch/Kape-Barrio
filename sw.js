@@ -1,11 +1,11 @@
-const CACHE="kbr-ordering-combo-maker-v192";
+const CACHE="kbr-ordering-customer-paylater-v193";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
  "./","./index.html","./manifest.json","./icons/icon-192.png",
  "./sync-config.js","./sync-core.js?v=usage-reads-v1",
  "./sync-ui.js","./menu-store.js?v=flavor-stock-v2","./menu-defaults.js",
- "./app-sync-v135.js?v=head-barista-cancel-v176","./rewards-scanner.js?v=8-payment-phone-first",
+ "./app-sync-v135.js?v=customer-payment-v177","./rewards-scanner.js?v=8-payment-phone-first",
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
@@ -14,7 +14,7 @@ const OPTIONAL_ASSETS=[
  "./images/mango-strawberry-smoothie-v2.png","./images/mango-strawberry-smoothie.png",
  "./icons/icon-512.png","./manager-access.js","./worker-clock.js",
  "./app-links.js","./comp-payments.js?v=payment-labels-v3","./manager.html","./menu.js",
- "./pay-later.js?v=group-identical-items-v2","./reset-password.html","./reset-password.js",
+ "./pay-later.js?v=customer-balance-v3","./reset-password.html","./reset-password.js",
  "./shifts.js","./sync-login.html","./sync.css","./menu-store.js?v=flavor-stock-v2",
  "./online.html","./rewards.html"
 ];
