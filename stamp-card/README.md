@@ -22,3 +22,17 @@ Approved 2026-12-21: nine paid drinks earn any eligible free drink; every paid d
 `node --test stamp-card/contract.test.mjs`: frontend contract/illustrative progress and validation.
 SQL regression: apply 001 to an isolated Supabase database using reviewed migration tooling, then run 002. Requires existing KBR schema and auth. No production test purchases.
 Mandatory DB scenarios with synthetic customers: non-staff access denied, customer A/B isolation; repeated scan, duplicate unit, simultaneous purchases; regular, discounted and multi-drink promo; zero-price/food/cancelled/points redemption excluded; pending and partial Pay Later no stamps, final settlement awards once; online signed-in and guest claim; cancelled pending/completed purchase; exact expiry boundary and month-end; zero prior stamps with launch cutoff; 9/10/18/20 paid drinks; no impact on existing KBR Points; staff scans new and legacy QR; scanner and account cache versions upgrade; atomic redemption and reversal after POS implementation.
+
+## Local database testing (2026-12-21)
+Run `npm ci && npm test` inside this directory. The pinned PGlite dependency
+runs the real PostgreSQL engine locally in WASM on a **synthetic fixture**, not
+on production. Both SQL files execute, including actual stamp triggers. The
+fixture models relevant table shapes, claims and legacy link behavior only;
+Supabase Auth, all existing production triggers/RPCs, real promo expansion,
+concurrent database sessions, receipts and checkout redemption still need
+staging/end-to-end validation. No real customer data is copied.
+
+Production read-only aggregate checks confirmed completed receipt units have
+category and stable unit IDs suitable for reconciliation; no historical
+order-level reward discounts were present, so the discount-allocation edge
+case still requires synthetic and real POS testing before launch.
