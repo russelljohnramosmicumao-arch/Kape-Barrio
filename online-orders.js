@@ -1576,10 +1576,20 @@ function renderCustomerRewardQr(){
  const holder=$('kbrCustomerQr'),status=$('kbrCustomerQrStatus');
  if(!holder||!status)return;
  const id=customerSession?.user?.id||'';
+ const stamp=customerProfile?.userId===id?customerProfile?.stampCard:null;
+ const stampStatus=$('kbrStampCardSummary');
+ if(stampStatus){
+  const active=Array.isArray(stamp?.cards)?stamp.cards.filter(c=>Date.parse(c.expiresAt)>Date.now()&&!c.redeemedAt):[];
+  stampStatus.hidden=!stamp?.enabled;
+  const ready=active.filter(c=>Number(c.stamps)>=9).length;
+  const progress=active.find(c=>Number(c.stamps)<9);
+  const expiry=progress?new Date(progress.expiresAt).toLocaleDateString('en-PH',{timeZone:'Asia/Manila'}):'';
+  stampStatus.textContent=stamp?.enabled?('Free drinks ready: '+ready+' · '+Number(progress?.stamps||0)+'/9 stamps'+(expiry?' · Card expires '+expiry:'')):'';
+ }
  const codeEl=$('kbrCustomerShortCode');
  if(codeEl)codeEl.textContent=customerShortCode(id)||'—';
  if(!id){holder.replaceChildren();lastRenderedRewardQr='';status.textContent='Sign in to display your QR.';return;}
- const payload='KBR-CUSTOMER:'+id.toLowerCase();
+ const payload=stamp?.enabled&&/^KBR-CARD:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stamp.payload||'')?stamp.payload:'KBR-CUSTOMER:'+id.toLowerCase();
  if(payload===lastRenderedRewardQr&&holder.childElementCount)return;
  if(typeof window.QRCode!=='function'){
   status.textContent='QR image unavailable. Reconnect to load it.';
@@ -1659,6 +1669,10 @@ async function loadCustomerProfile(){
       const snapshot=await rpc('kbr_customer_account_snapshot',{});
       if(customerSession?.user?.id!==userId)return;
       customerProfile=snapshot?.profile||null;
+      if(customerProfile){
+        try{const stamp=await rpc('kbr_stamp_card_snapshot',{});if(customerSession?.user?.id!==userId)return;customerProfile.stampCard=stamp;}catch(error){console.warn('Stamp card not enabled or unavailable');}
+      }
+      if(customerSession?.user?.id!==userId)return;
       customerOrders=Array.isArray(snapshot?.orders)?snapshot.orders.filter(isRecentCustomerOrder):[];
       lastCartOrdersRefresh=Date.now();
       // After a guest order is claimed, the server record becomes authoritative.

@@ -167,15 +167,16 @@
   async function linkOrder(code){
     if(busy)return;
     const value=String(code||'').trim();
+    const isStamp=/^KBR-CARD:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
     const full=/^KBR-CUSTOMER:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
     const short=/^[0-9a-f]{4}(?:-?[0-9a-f]{4}){2}$/i.test(value);
-    if(!full&&!short){status.textContent='Enter a valid 12-character customer code or scan their QR.';return false;}
+    if(!full&&!short&&!isStamp){status.textContent='Enter a valid 12-character customer code or scan their QR.';return false;}
     if(!window.KBRCloud){status.textContent='Sign in to the Barista App first.';return false;}
     busy=true;linkButton.disabled=true;scanButton.disabled=true;phoneFindButton.disabled=true;phoneConfirmButton.disabled=true;
     status.textContent='Linking customer to order #'+selectedOrderNo+'…';
     try{
-      const normalized=full?'KBR-CUSTOMER:'+value.slice(13).toLowerCase():value.replace(/-/g,'').toUpperCase();
-      const result=await window.KBRCloud.rpc('kbr_link_customer_qr_to_order',{
+      const normalized=isStamp?'KBR-CARD:'+value.slice(9).toLowerCase():full?'KBR-CUSTOMER:'+value.slice(13).toLowerCase():value.replace(/-/g,'').toUpperCase();
+      const result=await window.KBRCloud.rpc(isStamp?'kbr_link_stamp_card':'kbr_link_customer_qr_to_order',{
         p_order_number:Number(selectedOrderNo),p_qr:normalized
       });
       status.textContent=result.status==='credited'
@@ -203,7 +204,7 @@
       const scanner=new window.Html5Qrcode('kbrQrVideo');
       camera=scanner;
       await scanner.start({facingMode:'environment'},{fps:8,qrbox:{width:220,height:220}},async value=>{
-        if(scanLocked||!/^KBR-CUSTOMER:/i.test(value))return;
+        if(scanLocked||!/^(KBR-CUSTOMER|KBR-CARD):/i.test(value))return;
         scanLocked=true;
         status.textContent='Customer QR scanned. Linking automatically…';
         await stopCamera();
