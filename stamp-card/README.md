@@ -1,5 +1,7 @@
 # KBR Virtual Stamp Card — staged foundation, NOT READY FOR DEPLOYMENT
 
+Updated 2026-12-21: the fifth paid drink unlocks a 10% discount handled manually by staff using the existing discount button on the highest-priced eligible drink in the transaction. Do not automatically deduct or stack a discount. The fifth paid drink still earns a stamp; the tenth card slot is a free drink after nine paid stamps. Multiple unredeemed completed cards stay available. Manual milestone display/claim and prevention of duplicate claims must be integrated before launch.
+
 Approved 2026-12-21: nine paid drinks earn any eligible free drink; every paid drink including a promotional drink earns one stamp as well as normal points; all beverage categories including soda, floats and budget drinks. Food and ice cream do not qualify. Add-ons are paid at normal rates. The whole card expires six calendar months after its first credited stamp, including completed-but-unused cards. Excess stamps begin a new card. QR-only redemption is handled by an authorized signed-in barista. No historical orders or points migration; launch date starts future earning.
 
 ## Prepared
@@ -36,3 +38,6 @@ Production read-only aggregate checks confirmed completed receipt units have
 category and stable unit IDs suitable for reconciliation; no historical
 order-level reward discounts were present, so the discount-allocation edge
 case still requires synthetic and real POS testing before launch.
+
+## Payment reminder update
+The payment modal uses a compact keypad and adjacent on-demand QR camera on tablet/desktop, stacked on narrow phones. Phone, new 12-digit membership number (prefix 8), and legacy 12-character code use the same field; registration remains phone-only. The numeric ID and QR identify an account, not authorize redemption or sign-in. Both issuance and staff-only lookup are staged, not deployed. Camera permission/device checks and live POS end-to-end tests are still required.

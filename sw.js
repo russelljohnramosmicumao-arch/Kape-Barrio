@@ -1,11 +1,11 @@
-const CACHE="kbr-ordering-cloudflare-baristas-only-v178-stamp-prep";
+const CACHE="kbr-ordering-cloudflare-baristas-only-v179-stamp-payment";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
  "./","./index.html","./manifest.json","./icons/icon-192.png",
  "./sync-config.js","./sync-core.js?v=usage-reads-v1",
  "./sync-ui.js","./menu-store.js?v=flavor-stock-v2","./menu-defaults.js",
- "./app-sync-v135.js?v=141-payment-phone-first","./rewards-scanner.js?v=9-stamp-prep",
+ "./app-sync-v135.js?v=141-payment-phone-first","./rewards-scanner.js?v=10-stamp-payment",
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[

@@ -1587,7 +1587,7 @@ function renderCustomerRewardQr(){
   stampStatus.textContent=stamp?.enabled?('Free drinks ready: '+ready+' · '+Number(progress?.stamps||0)+'/9 stamps'+(expiry?' · Card expires '+expiry:'')):'';
  }
  const codeEl=$('kbrCustomerShortCode');
- if(codeEl)codeEl.textContent=customerShortCode(id)||'—';
+ if(codeEl)codeEl.textContent=stamp?.enabled&&stamp?.membershipNumber?stamp.membershipNumber:customerShortCode(id)||'—';
  if(!id){holder.replaceChildren();lastRenderedRewardQr='';status.textContent='Sign in to display your QR.';return;}
  const payload=stamp?.enabled&&/^KBR-CARD:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stamp.payload||'')?stamp.payload:'KBR-CUSTOMER:'+id.toLowerCase();
  if(payload===lastRenderedRewardQr&&holder.childElementCount)return;
@@ -2007,7 +2007,9 @@ $('changeCustomerPasswordDialog')?.addEventListener('cancel',event=>{
 });
 $('changeCustomerPasswordForm')?.addEventListener('submit',changeCustomerPassword);
 $('kbrCopyCustomerCode')?.addEventListener('click',async()=>{
- const code=customerShortCode(customerSession?.user?.id);
+ const id=customerSession?.user?.id;
+ const stamp=customerProfile?.userId===id?customerProfile?.stampCard:null;
+ const code=stamp?.enabled&&stamp?.membershipNumber?stamp.membershipNumber:customerShortCode(id);
  if(!code)return;
  try{
   await navigator.clipboard.writeText(code);

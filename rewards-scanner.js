@@ -28,6 +28,18 @@
     #kbrQrVideo{margin-top:6px;overflow:hidden;border-radius:12px}
     #kbrQrMessage{font-size:.86rem;line-height:1.45;margin:12px 0 0;min-height:20px}
     .kbr-qr-manual{padding:12px;border:1px solid #e5d3c3;border-radius:12px;background:#fff}
+    .kbr-qr-sheet.kbr-qr-payment{width:min(760px,100%)}
+    .kbr-qr-payment .kbr-lookup-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+    .kbr-qr-payment .kbr-phone-keypad{gap:5px;margin:7px 0}
+    .kbr-qr-payment .kbr-phone-key{padding:5px;min-height:42px;font-size:1rem;border-radius:8px}
+    .kbr-qr-payment .kbr-qr-manual{padding:10px}
+    .kbr-qr-payment label{margin-top:0}
+    .kbr-scan-panel{min-width:0}
+    .kbr-qr-payment .kbr-scan-panel{border:1px solid #e5d3c3;border-radius:12px;padding:10px;background:#fff}
+    .kbr-scan-label{display:none;font-weight:800;font-size:.86rem}
+    .kbr-qr-payment .kbr-scan-label{display:block}
+    .kbr-qr-payment #kbrQrVideo{min-height:100px;background:#f4eee7}
+    @media(max-width:480px){.kbr-qr-payment .kbr-lookup-layout{grid-template-columns:1fr}.kbr-qr-payment #kbrQrVideo:empty{min-height:0}}
     .kbr-phone-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
     .kbr-qr-sheet .kbr-phone-key{padding:13px 5px;border:1px solid #dcc7b5;border-radius:11px;background:#fff9f1;font-size:1.18rem;font-weight:850;color:#49301f;min-height:48px}
     .kbr-qr-sheet .kbr-phone-key:active{background:#e4d2c0}
@@ -53,8 +65,8 @@
   const codeButton=el('button',{type:'button',class:'kbr-qr-btn kbr-qr-alt',text:'⌨ Enter Customer Code','aria-expanded':'false'});
   const codeInput=el('input',{id:'kbrQrCustomerCode',type:'text',maxlength:'24',placeholder:'XXXX-XXXX-XXXX',autocomplete:'off',spellcheck:'false'});
   const linkButton=el('button',{type:'button',class:'kbr-qr-btn',text:'Link Order'});
-  const phoneButton=el('button',{type:'button',class:'kbr-qr-btn kbr-qr-alt',text:'📱 Enter Phone Number','aria-expanded':'false'});
-  const phoneInput=el('input',{id:'kbrRewardsPhone',class:'kbr-phone-input',type:'tel',inputmode:'numeric',maxlength:'13',placeholder:'09XXXXXXXXX',autocomplete:'off'});
+  const phoneButton=el('button',{type:'button',class:'kbr-qr-btn kbr-qr-alt',text:'📱 Phone / Membership ID','aria-expanded':'false'});
+  const phoneInput=el('input',{id:'kbrRewardsPhone',class:'kbr-phone-input',type:'text',inputmode:'text',maxlength:'14',placeholder:'Phone or membership ID',spellcheck:'false',autocomplete:'off'});
   const phoneKeyboard=el('div',{class:'kbr-phone-keypad'});
   const phoneFindButton=el('button',{type:'button',class:'kbr-qr-btn',text:'Find Customer'});
   const phoneConfirm=el('div',{class:'kbr-phone-confirm',hidden:''});
@@ -72,7 +84,7 @@
     registerSubmit
   ]);
   const phonePanel=el('div',{class:'kbr-qr-manual',hidden:''},[
-    el('label',{for:'kbrRewardsPhone',text:'Customer mobile number'}),phoneInput,phoneKeyboard,
+    el('label',{for:'kbrRewardsPhone',text:'Phone number / Membership ID'}),phoneInput,phoneKeyboard,
     phoneFindButton,phoneConfirm,phoneConfirmButton,registerButton,registerForm
   ]);
   let pendingPhoneCustomer=null;
@@ -81,9 +93,8 @@
     key.addEventListener('click',()=>{
       if(digit==='Clear')phoneInput.value='';
       else if(digit==='⌫')phoneInput.value=phoneInput.value.slice(0,-1);
-      else if(phoneInput.value.length<13)phoneInput.value+=digit;
+      else if(phoneInput.value.length<14)phoneInput.value+=digit;
       invalidatePhoneLookup();
-      phoneInput.focus();
     });
     phoneKeyboard.append(key);
   }
@@ -92,12 +103,14 @@
     linkButton
   ]);
   const video=el('div',{id:'kbrQrVideo'});
+  const scanPanel=el('div',{class:'kbr-scan-panel'},[el('span',{class:'kbr-scan-label',text:'Scan customer’s QR'}),scanButton,video]);
+  const lookupLayout=el('div',{class:'kbr-lookup-layout'},[phonePanel,scanPanel]);
   const status=el('p',{id:'kbrQrMessage',role:'status',text:'Choose Scan QR Code, Enter Customer Code, or Enter Phone Number.'});
-  const reminderText=el('p',{text:'Ask for the customer’s number for points!',style:'font-weight:800;font-size:1.1rem;color:#267449',hidden:''});
+  const reminderText=el('p',{text:'Scan QR or enter customer number for KBR Rewards!',style:'font-weight:800;font-size:1.1rem;color:#267449',hidden:''});
   const laterButton=el('button',{type:'button',class:'kbr-qr-btn kbr-qr-alt',text:'Register Later — Continue Payment',hidden:''});
   const nowButton=el('button',{type:'button',class:'kbr-qr-btn',text:'Register Now',hidden:''});
-  sheet.append(header,receipt,reminderText,phoneButton,phonePanel,nowButton,scanButton,video,codeButton,manual,status,laterButton);
-  function reminderUI(on){for(const node of [reminderText,laterButton]){node.hidden=!on;node.style.display=on?'block':'none';}nowButton.hidden=true;nowButton.style.display='none';for(const node of [phoneButton,scanButton,codeButton,video])node.style.display=on?'none':'';header.firstChild.textContent=on?'KBR Points Reminder':'🎟 KBR Rewards QR';}
+  sheet.append(header,receipt,reminderText,phoneButton,lookupLayout,nowButton,codeButton,manual,status,laterButton);
+  function reminderUI(on){for(const node of [reminderText,laterButton]){node.hidden=!on;node.style.display=on?'block':'none';}nowButton.hidden=true;nowButton.style.display='none';sheet.classList.toggle('kbr-qr-payment',on);for(const node of [phoneButton,codeButton])node.style.display=on?'none':'';header.firstChild.textContent=on?'KBR Points Reminder':'🎟 KBR Rewards QR';}
   reminderUI(false);
   function continuePayment(){const callback=paymentReminder;paymentReminder=null;close();if(callback)callback();}
   laterButton.onclick=()=>{if(!busy)continuePayment();};
@@ -149,7 +162,7 @@
     phoneInput.value='';phoneOpen(false);invalidatePhoneLookup();registerName.value='';registerConsent.checked=false;
     status.textContent='Choose Scan QR Code, Enter Customer Code, or Enter Phone Number.';
     paymentReminder=typeof onPayment==='function'?onPayment:null;reminderUI(!!paymentReminder);
-    if(paymentReminder){phoneOpen(true);status.textContent='Enter the customer’s mobile number, then Find Customer. If no account is found, Register Now will appear.';phoneInput.focus();}
+    if(paymentReminder){phoneOpen(true);status.textContent='Scan the QR, or enter the mobile number or membership ID and tap Find Customer. New customers can register by phone.';}
     overlay.classList.add('open');
   }
   header.lastChild.onclick=close;
@@ -201,16 +214,18 @@
     scanLocked=false;status.textContent='Opening camera…';
     try{
       await loadScanner();
+      if(!overlay.classList.contains('open'))return;
       const scanner=new window.Html5Qrcode('kbrQrVideo');
       camera=scanner;
-      await scanner.start({facingMode:'environment'},{fps:8,qrbox:{width:220,height:220}},async value=>{
-        if(scanLocked||!/^(KBR-CUSTOMER|KBR-CARD):/i.test(value))return;
+      await scanner.start({facingMode:'environment'},{fps:8,qrbox:(w,h)=>{const side=Math.floor(Math.min(w,h)*0.8);return {width:side,height:side};}},async value=>{
+        if(busy||!overlay.classList.contains('open')||scanLocked||!/^(KBR-CUSTOMER|KBR-CARD):/i.test(value))return;
         scanLocked=true;
         status.textContent='Customer QR scanned. Linking automatically…';
         await stopCamera();
         await linkOrder(value);
         scanLocked=false;
       },()=>{});
+      if(!overlay.classList.contains('open')||camera!==scanner){try{await scanner.stop();}catch{}return;}
       scanButton.textContent='Stop Camera';
       status.textContent='Point the camera at the customer’s rewards QR.';
     }catch(error){
@@ -232,24 +247,28 @@
     if(show)phoneInput.focus();
   };
   phoneInput.addEventListener('input',()=>{
-    phoneInput.value=phoneInput.value.replace(/[^0-9+]/g,'').slice(0,13);
+    phoneInput.value=phoneInput.value.toUpperCase().replace(/[^0-9A-F+\-]/g,'').slice(0,14);
     invalidatePhoneLookup();
   });
   phoneInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();phoneFindButton.click();}});
   phoneFindButton.onclick=async()=>{
     if(busy)return;
     const value=phoneInput.value.trim();
-    if(!/^(09\d{9}|(?:\+?63)9\d{9})$/.test(value)){
-      status.textContent='Enter a valid 11-digit mobile number, starting with 09.';
+    const isPhone=/^(09\d{9}|(?:\+?63)9\d{9})$/.test(value);
+    const isMembership=/^[0-9A-F]{4}(?:-?[0-9A-F]{4}){2}$/i.test(value);
+    if(!isPhone&&!isMembership){
+      status.textContent='Enter a valid Philippine mobile number or 12-character membership ID.';
       return;
     }
     if(!window.KBRCloud){status.textContent='Sign in to the Barista App first.';return;}
+    const orderNo=selectedOrderNo;
     busy=true;phoneFindButton.disabled=true;invalidatePhoneLookup();
     status.textContent='Looking up KBR Rewards customer…';
     try{
-      const customer=await window.KBRCloud.rpc('kbr_lookup_customer_by_phone',{p_phone:value});
+      const customer=await window.KBRCloud.rpc(isPhone?'kbr_lookup_customer_by_phone':'kbr_lookup_customer_by_membership',isPhone?{p_phone:value}:{p_membership:value});
+      if(phoneInput.value.trim()!==value||selectedOrderNo!==orderNo){status.textContent='Number changed. Tap Find Customer again.';return;}
       if(!customer?.customerCode)throw Error('Could not verify this customer account.');
-      pendingPhoneCustomer={...customer,phone:value,orderNo:selectedOrderNo};
+      pendingPhoneCustomer={...customer,phone:value,orderNo};
       phoneConfirm.replaceChildren(
         el('span',{text:'Please confirm the customer before linking points:'}),
         el('strong',{text:customer.customerName||'Customer'}),
@@ -261,7 +280,7 @@
     }catch(error){
       const message=error?.message||'Customer not found. Please check the phone number.';
       status.textContent=message;
-      if(message.includes('No KBR Rewards account found')){
+      if(isPhone&&phoneInput.value.trim()===value&&selectedOrderNo===orderNo&&message.includes('No KBR Rewards account found')){
         registerButton.hidden=false;registerButton.style.display='block';
         status.textContent='Customer not registered. You can register them now using their name.';
       }
@@ -293,6 +312,7 @@
   registerSubmit.onclick=async()=>{
     if(busy)return;
     const name=registerName.value.trim(),phone=phoneInput.value.trim();
+    if(!/^(09\d{9}|(?:\+?63)9\d{9})$/.test(phone)){status.textContent='Registration requires a valid mobile number.';return;}
     if(name.length<2){status.textContent='Enter the customer name.';return;}
     if(!registerConsent.checked){status.textContent='Customer must agree to the Terms and Privacy Policy.';return;}
     const staff=window.KBRCloud?.session?.();
@@ -322,7 +342,7 @@
     if(!pendingPhoneCustomer||busy)return;
     if(pendingPhoneCustomer.phone!==phoneInput.value.trim()||pendingPhoneCustomer.orderNo!==selectedOrderNo){
       invalidatePhoneLookup();
-      status.textContent='Phone number or order changed. Please look up the customer again.';
+      status.textContent='Customer number or order changed. Please look up the customer again.';
       return;
     }
     const code=pendingPhoneCustomer.customerCode;

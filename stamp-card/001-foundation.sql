@@ -12,6 +12,7 @@ insert into kbr_stamp_private.settings default values;
 create table kbr_stamp_private.identities (
   user_id uuid primary key references public.kbr_customer_profiles(user_id) on delete restrict,
   card_id uuid not null unique default gen_random_uuid(),
+  membership_number text not null unique check(membership_number ~ '^8[0-9]{11}$'),
   created_at timestamptz not null default now()
 );
 create table kbr_stamp_private.cards (
@@ -43,31 +44,39 @@ revoke all on all tables in schema kbr_stamp_private from public,anon,authentica
 -- Stable identifier independent of auth UUID; creation never modifies points.
 create function kbr_stamp_private.ensure_identity(p_uid uuid) returns uuid
 language plpgsql security invoker set search_path='' as $$
-declare result uuid;
+declare result uuid; candidate text; attempts integer:=0;
 begin
-  insert into kbr_stamp_private.identities(user_id) values(p_uid)
-  on conflict(user_id) do nothing;
-  select card_id into strict result from kbr_stamp_private.identities where user_id=p_uid for update;
-  return result;
+  loop
+    select card_id into result from kbr_stamp_private.identities where user_id=p_uid for update;
+    if found then return result; end if;
+    -- Independent random public identifier; reserve prefix 8 to avoid Philippine phone formats.
+    candidate:='8'||lpad((('x'||left(replace(gen_random_uuid()::text,'-',''),12))::bit(48)::bigint % 100000000000)::text,11,'0');
+    insert into kbr_stamp_private.identities(user_id,membership_number) values(p_uid,candidate)
+    on conflict do nothing returning card_id into result;
+    if found then return result; end if;
+    attempts:=attempts+1;
+    if attempts>=10 then raise exception 'Could not issue membership number'; end if;
+  end loop;
 end $$;
 
 -- Only the signed-in customer can issue/read their own card.
 create function public.kbr_stamp_card_snapshot() returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare uid uuid:=auth.uid(); token uuid; cards jsonb; launch timestamptz;
+declare uid uuid:=auth.uid(); token uuid; cards jsonb; launch timestamptz; membership text;
 begin
   if uid is null or not exists(select 1 from auth.users where id=uid and not coalesce((raw_app_meta_data->>'kbr_temporary_password')::boolean,false))
     then raise exception 'Customer sign-in and permanent password required'; end if;
   if not exists(select 1 from public.kbr_customer_profiles where user_id=uid)
     then raise exception 'Customer account not found'; end if;
   token:=kbr_stamp_private.ensure_identity(uid);
+  select membership_number into strict membership from kbr_stamp_private.identities where user_id=uid;
   select launch_at into launch from kbr_stamp_private.settings;
   select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'stamps',
     (select count(*) from kbr_stamp_private.stamps s where s.card_id=c.id and s.revoked_at is null),
     'startedAt',c.started_at,'expiresAt',c.expires_at,'redeemedAt',c.redeemed_at)
     order by c.started_at,c.id),'[]'::jsonb) into cards
   from kbr_stamp_private.cards c where c.user_id=uid and c.expires_at>statement_timestamp() and c.redeemed_at is null;
-  return jsonb_build_object('payload','KBR-CARD:'||token::text,'cards',cards,
+  return jsonb_build_object('payload','KBR-CARD:'||token::text,'membershipNumber',membership,'cards',cards,
    'enabled',coalesce(launch<=statement_timestamp(),false),'requiredStamps',9);
 end $$;
 revoke all on function public.kbr_stamp_card_snapshot() from public,anon,authenticated;
@@ -89,6 +98,27 @@ begin
 end $$;
 revoke all on function public.kbr_link_stamp_card(bigint,text) from public,anon,authenticated;
 grant execute on function public.kbr_link_stamp_card(bigint,text) to authenticated;
+
+-- Staff-only membership lookup; reject ambiguous legacy codes.
+create function public.kbr_lookup_customer_by_membership(p_membership text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare code text:=upper(replace(trim(coalesce(p_membership,'')),'-','')); matches integer; who uuid; label text; token uuid;
+begin
+  if auth.uid() is null or coalesce(public.kbr_role(),'') not in ('owner','operator')
+    then raise exception 'Staff login required'; end if;
+  if code !~ '^[0-9A-F]{12}$' then raise exception 'Invalid membership ID'; end if;
+  select count(*),(array_agg(p.user_id))[1] into matches,who
+  from public.kbr_customer_profiles p
+  left join kbr_stamp_private.identities i on i.user_id=p.user_id
+  where i.membership_number=code or upper(left(replace(p.user_id::text,'-',''),12))=code;
+  if matches=0 then raise exception 'Membership ID not found'; end if;
+  if matches<>1 then raise exception 'Ambiguous membership ID; scan the customer QR instead'; end if;
+  select display_name into label from public.kbr_customer_profiles where user_id=who;
+  select card_id into token from kbr_stamp_private.identities where user_id=who and membership_number=code;
+  return jsonb_build_object('customerName',label,'customerCode',case when token is not null then 'KBR-CARD:'||token::text else code end);
+end $$;
+revoke all on function public.kbr_lookup_customer_by_membership(text) from public,anon,authenticated;
+grant execute on function public.kbr_lookup_customer_by_membership(text) to authenticated;
 
 -- Working expiry calculation: six calendar months in shop timezone.
 create function kbr_stamp_private.expires(p_start timestamptz) returns timestamptz

@@ -41,7 +41,7 @@ const setup = (async()=>{
   create table auth.users(id uuid primary key,raw_app_meta_data jsonb default '{}');
   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid$$;
   grant usage on schema auth to anon,authenticated; grant execute on function auth.uid() to anon,authenticated;
-  create table public.kbr_customer_profiles(user_id uuid primary key,points_balance bigint not null default 1250);
+  create table public.kbr_customer_profiles(user_id uuid primary key,display_name text default 'Synthetic customer',points_balance bigint not null default 1250);
   create table public.kbr_staff(user_id uuid primary key,role text);
   create function public.kbr_role() returns text language sql stable security definer set search_path='' as $$ select role from public.kbr_staff where user_id=auth.uid() $$;
   create table public.kbr_orders(id uuid primary key,order_number bigint not null unique,data jsonb not null,status text not null,receipt jsonb,created_at timestamptz not null default now());
@@ -178,4 +178,16 @@ test('database integration — staged schema and synthetic receipt lifecycle',as
    const o=await order(B,drinks(1));await complete(o);
    const s=await snapshot(B);assert.equal(s.cards.length,1);assert.equal(Number(s.cards[0].stamps),1);
  });
+});
+
+
+test('membership number is stable, independent and staff lookup resolves the same QR',async()=>{
+ await setup;
+ const a=await snapshot(A),b=await snapshot(B);
+ assert.match(a.membershipNumber,/^8\d{11}$/);assert.notEqual(a.membershipNumber,b.membershipNumber);
+ assert.equal((await snapshot(A)).membershipNumber,a.membershipNumber);
+ const lookup=id=>as(id,async()=>(await one('select public.kbr_lookup_customer_by_membership($1) result',[a.membershipNumber])).result);
+ assert.equal((await lookup(STAFF)).customerCode,a.payload);
+ await assert.rejects(()=>lookup(B),/Staff login required/);
+ await assert.rejects(()=>as(null,()=>db.query('select public.kbr_lookup_customer_by_membership($1)',[a.membershipNumber]),'anon'));
 });
