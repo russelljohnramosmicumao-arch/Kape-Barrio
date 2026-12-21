@@ -1,4 +1,4 @@
-const CACHE="kbr-ordering-christmas-tile-preview-v199";
+const CACHE="kbr-ordering-christmas-checkout-test-v200";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
@@ -9,7 +9,7 @@ const CORE_ASSETS=[
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
- "./seasonal-promos.js?v=christmas-tile-v2", "./images/christmas-frappe-promo-tile.png", "./fruity-promos.js?v=managed-promo-v12", "./combo-promos.js?v=combo-v4", "./images/fruity-trio-promo.svg?v=3", "./images/fruity-3-fries-hero.svg?v=1", "./images/fruity-2-fries-hero.svg?v=1","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
+ "./seasonal-promos.js?v=christmas-checkout-test-v3", "./images/christmas-frappe-promo-tile.png", "./fruity-promos.js?v=managed-promo-v12", "./combo-promos.js?v=combo-v4", "./images/fruity-trio-promo.svg?v=3", "./images/fruity-3-fries-hero.svg?v=1", "./images/fruity-2-fries-hero.svg?v=1","./turnover-shift.js?v=turnover-v3","./open-end-shift.html","./shift-records.html",
  "./shifts.js?v=pin-7digit-v175","./sync.css?v=turnover-v3","./receipt-lines.js",
  "./images/mango-strawberry-smoothie-v2.png","./images/mango-strawberry-smoothie.png",
  "./icons/icon-512.png","./manager-access.js","./worker-clock.js",
@@ -49,7 +49,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith(imageResponse(e.request));return;
  }
  // Load payment UI logic from the network first; an installed PWA must not stay on an older Pay Later renderer.
- const critical=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/app-sync-v135.js')||u.pathname.endsWith('/pay-later.js')||u.pathname.endsWith('/fruity-promos.js')||u.pathname.endsWith('/sw.js');
+ const critical=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/app-sync-v135.js')||u.pathname.endsWith('/pay-later.js')||u.pathname.endsWith('/fruity-promos.js')||u.pathname.endsWith('/seasonal-promos.js')||u.pathname.endsWith('/sw.js');
  if(critical){
   e.respondWith(caches.open(CACHE).then(async c=>{
    try{
