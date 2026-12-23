@@ -1764,7 +1764,7 @@ function updateAccountUI(){
 
   $('customerPoints').textContent=Number(customerProfile?.points||0).toLocaleString('en-PH');
   renderCustomerPointsProgress();
-  if($('kbrVirtualCardDialog')?.open)window.KBRVirtualCard?.render($('kbrAccountCardHost'),customerProfile,customerSession?.user);
+  if($('kbrVirtualCardDialog')?.open)window.KBRVirtualCard?.render($('kbrAccountCardHost'),customerProfile,customerSession?.user,()=>rpc('kbr_customer_stamp_snapshot'));
 
   const avatar=customerProfile?.avatarUrl||user.user_metadata?.avatar_url||'';
   if(avatar){
@@ -2170,7 +2170,7 @@ $('privacyDone')?.addEventListener('click',()=>$('privacyDialog')?.close());
 
 $('kbrOpenVirtualCard')?.addEventListener('click',()=>{
  if(!customerSession?.user)return;
- window.KBRVirtualCard?.render($('kbrAccountCardHost'),customerProfile,customerSession.user);
+ window.KBRVirtualCard?.render($('kbrAccountCardHost'),customerProfile,customerSession.user,()=>rpc('kbr_customer_stamp_snapshot'));
  const d=$('kbrVirtualCardDialog');if(d&&!d.open)d.showModal();
 });
 $('kbrVirtualCardClose')?.addEventListener('click',()=>$('kbrVirtualCardDialog')?.close());
