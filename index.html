@@ -1171,6 +1171,7 @@ function isSiomaiOrderProduct(p){return String(p?.name||'').trim().toLowerCase()
 function siomaiStoreQuick(price){const cents=Math.round(Number(price)*100);if(!Number.isFinite(cents)||cents<=0)return '';return '<div style="grid-column:1/-1;font-weight:800">Order by peso or pieces</div>'+[100,75,50,30,25,20].map(amount=>{const qty=amount*100/cents;return '<button type="button" class="opt siomai-peso-quick" '+(!Number.isInteger(qty)||qty<1?'disabled':'onclick="setSiomaiStoreQty('+qty+')"')+'>'+peso(amount)+'<span>'+ (Number.isInteger(qty)?qty+' pcs':'Not exact')+'</span></button>';}).join('')+'<div style="grid-column:1/-1;text-align:center">Or adjust pieces using − / + above.<br><strong id="siomaiStoreTotal"></strong></div>';}
 function setSiomaiStoreQty(qty){selected.qty=Math.max(1,Math.floor(qty));selQty.textContent=selected.qty;updateSiomaiStoreTotal();}
 function updateSiomaiStoreTotal(){const el=document.getElementById('siomaiStoreTotal');if(el&&isSiomaiOrderProduct(selected?.p))el.textContent=selected.qty+' pcs · '+peso(selected.qty*Number(selected.p.prices[selected.sizeIndex]));}
+function foamPlaceholderEligible(p,size){return !!p&&!p.food&&!p.paidByPoints&&!p.promoId&&!p.promoGroup&&!p.rewardPointsCost&&['Coffee Series','Matcha Series','Milk Tea Series','Frappe & Smoothies','Specials'].includes(p.category)&&! /\bhot\b/i.test(String(p.name||'')+' '+String(size||''))&&/^(12|16|22)\s*oz\b/i.test(String(size||''));}
 function customerAddon(p){if(p?.food)return null;if(p?.category==='Coffee Series')return {key:'espressoShot',name:'Extra Shot',price:40};if(['Milk Tea Series','Matcha Series'].includes(p?.category))return {key:'pearl',name:'Extra Pearls',price:20};return null;}
 function toggleCustomerAddon(){const a=customerAddon(selected.p);if(!a)return;selected.addons=selected.addons?.[a.key]?{}:{[a.key]:1};renderSizes();}
 function renderSizes(){
@@ -1185,6 +1186,8 @@ function renderSizes(){
   if(!available.some(x=>x.index===selected.sizeIndex))selected.sizeIndex=available[0].index;
   sizeOptions.innerHTML=available.map(x=>`<button class="opt ${x.index===selected.sizeIndex?'selected':''}" onclick="selected.sizeIndex=${x.index};renderSizes();renderSweetness()">${escapeHtml(x.size)}<span>${peso(Number(x.price)+diabeticFee(x.size,selected.sweetness,product))}</span></button>`).join("");
   const addon=customerAddon(product);if(addon){sizeOptions.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';sizeOptions.innerHTML+= '<button type="button" class="opt '+(selected.addons?.[addon.key]?'selected':'')+'" onclick="toggleCustomerAddon()">'+addon.name+'<span>+'+peso(addon.price)+'</span></button>';}
+  // Display-only preview: deliberately never put foam in selected.addons.
+  if(available.some(x=>foamPlaceholderEligible(product,x.size)))sizeOptions.innerHTML+='<button type="button" class="opt" disabled aria-disabled="true" style="grid-column:1/-1;opacity:.72;cursor:not-allowed;background:#f4f0ec;border-color:#d9d0c6;color:#695c50">Cream Cheese Foam<span>Coming soon</span></button>';
   selType.textContent=selected.type==='premium'?'Premium':'Budget / Standard';
   if(isSiomaiOrderProduct(product)&&available.length===1&&/^1\s*pc$/i.test(available[0].size)){sizeOptions.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';sizeOptions.innerHTML=siomaiStoreQuick(available[0].price);selType.textContent='Per piece · '+peso(available[0].price);updateSiomaiStoreTotal();}
 }
@@ -1607,10 +1610,10 @@ function baristaAddon(uid,key,delta){
   unit.addons=unit.addons||{};unit.addons[key]=Math.max(0,Math.min(20,(Number(unit.addons[key])||0)+delta));
   setPendingOrderStorage();renderBaristaOrders();
 }
-function baristaAddonControls(unit,paid){
+function baristaAddonControls(unit,paid,sourceItem){
   const locked=paid?'disabled':'';
   const count=Object.values(unit.addons||{}).reduce((sum,n)=>sum+(Number(n)||0),0);
-  return `<details class="addon-menu" ${openAddonUnits.has(unit.uid)?'open':''} ontoggle="toggleBaristaAddons('${unit.uid}',this.open)"><summary onclick="event.stopPropagation()">Add-ons${count?' · '+count:''}</summary><div class="addon-controls">${allowedUnitAddons(unit).map(([key,a])=>`<div class="addon-control"><span>${a.name} · ${peso(a.price)}</span><button class="discount-btn" ${locked} ${!unit.addons?.[key]?'disabled':''} aria-label="Remove ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',-1)">−</button><b>${Number(unit.addons?.[key])||0}</b><button class="discount-btn" ${locked} aria-label="Add ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',1)">+</button></div>`).join('')}</div></details>`;
+  return `<details class="addon-menu" ${openAddonUnits.has(unit.uid)?'open':''} ontoggle="toggleBaristaAddons('${unit.uid}',this.open)"><summary onclick="event.stopPropagation()">Add-ons${count?' · '+count:''}</summary><div class="addon-controls">${allowedUnitAddons(unit).map(([key,a])=>`<div class="addon-control"><span>${a.name} · ${peso(a.price)}</span><button class="discount-btn" ${locked} ${!unit.addons?.[key]?'disabled':''} aria-label="Remove ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',-1)">−</button><b>${Number(unit.addons?.[key])||0}</b><button class="discount-btn" ${locked} aria-label="Add ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',1)">+</button></div>`).join('')}${!paid&&sourceItem&&foamPlaceholderEligible(sourceItem,unit.size)&&foamPlaceholderEligible(unit,unit.size)?'<button type="button" class="addon-control" disabled aria-disabled="true" style="opacity:.72;cursor:not-allowed;display:block;text-align:left;color:#695c50;background:#f4f0ec;border-color:#d9d0c6"><span>Cream Cheese Foam · Coming soon</span></button>':''}</div></details>`;
 }
 
 function orderUnitTotal(unit){
@@ -1866,7 +1869,7 @@ function renderBaristaOrders(){
       return `<div class="barista-unit-details-row">
         <div class="barista-unit-details-name"><b>1× ${escapeHtml(u.name)}</b><small>${escapeHtml(details)}</small>${u.paidByPoints?`<span class="kbr-paid-points-badge">⭐ Paid by Points${u.rewardPointsCost?` · ${Number(u.rewardPointsCost).toLocaleString()} pts`:''}</span>`:''}${unitAddonLabel(u)?`<small style="display:block;color:#386944">+ ${escapeHtml(unitAddonLabel(u))}</small>`:''}</div>
         <div class="barista-unit-details-price">${peso(net)}</div>
-        <div class="barista-unit-details-controls"><div class="unit-adjustments">${discountUI}${baristaAddonControls(u,order.paid)}</div>${discountPrice}
+        <div class="barista-unit-details-controls"><div class="unit-adjustments">${discountUI}${baristaAddonControls(u,order.paid,order.items?.[u.sourceIndex])}</div>${discountPrice}
           <div class="order-service-toggle"><span>Order type:</span>
             <button class="order-service-btn dine ${u.serviceType==='dine-in'?'active':''}" onclick="event.stopPropagation();setOrderServiceType('${order.no}','dine-in','${u.uid}')">Dine In</button>
             <button class="order-service-btn takeout ${u.serviceType==='take-out'?'active':''}" onclick="event.stopPropagation();setOrderServiceType('${order.no}','take-out','${u.uid}')">Take Out</button>

@@ -335,6 +335,7 @@ function selectedFriesFlavor(){
 
 let selectedCaramelVersion='';
 let selectedCustomerAddons={};
+function foamPlaceholderEligible(p,size){return !!p&&!p.food&&!p.paidByPoints&&!p.promoId&&!p.promoGroup&&!p.rewardPointsCost&&['Coffee Series','Matcha Series','Milk Tea Series','Frappe & Smoothies','Specials'].includes(p.category)&&! /\bhot\b/i.test(String(p.name||'')+' '+String(size||''))&&/^(12|16|22)\s*oz\b/i.test(String(size||''));}
 function customerAddon(p){if(p?.food)return null;if(p?.category==='Coffee Series')return {key:'espressoShot',name:'Extra Shot',price:40};if(['Milk Tea Series','Matcha Series'].includes(p?.category))return {key:'pearl',name:'Extra Pearls',price:20};return null;}
 function customerAddonFee(a,p){const opt=customerAddon(p);return opt&&a?.[opt.key]?opt.price:0;}
 function customerAddonLabel(a){return a?.pearl?'Extra Pearls':a?.espressoShot?'Extra Shot':'';}
@@ -421,6 +422,8 @@ function renderSizeOptions(){
   if(addButton)addButton.disabled=!variants.length||!hasAny;
   const host=$('sizeOptions'),addon=customerAddon(selected);host.style.gridTemplateColumns='';host.style.display='';
   if(addon&&variants.length){host.style.display='grid';host.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';host.querySelectorAll('.option-choice').forEach(el=>{el.style.cssText='min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;padding:8px 3px';});const b=document.createElement('button');b.type='button';b.className='option-choice';b.style.cssText='min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;padding:8px 3px';const paint=()=>{const active=!!selectedCustomerAddons[addon.key];b.setAttribute('aria-pressed',String(active));b.style.background=active?'#dcf1e1':'#fff';b.style.borderColor=active?'#46995c':'';b.innerHTML='<strong>'+addon.name+'</strong><span>+'+money(addon.price)+'</span>';};b.onclick=()=>{selectedCustomerAddons=selectedCustomerAddons[addon.key]?{}:{[addon.key]:1};paint();};paint();host.append(b);}
+  // Display-only preview: no event listener, price, or cart add-on key.
+  if(variants.some(v=>foamPlaceholderEligible(selected,v.size))){const foam=document.createElement('button');foam.type='button';foam.className='option-choice';foam.disabled=true;foam.setAttribute('aria-disabled','true');foam.style.cssText='grid-column:1/-1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;padding:8px 3px;opacity:.72;cursor:not-allowed;background:#f4f0ec;border-color:#d9d0c6;color:#695c50';foam.innerHTML='<strong>Cream Cheese Foam</strong><span>Coming soon</span>';host.append(foam);}
   renderSiomaiQuick(variants);
   $('sizeOptions').querySelectorAll('input[name="itemSize"]').forEach(el=>el.addEventListener('change',refreshSweetnessPrices));
   refreshSweetnessPrices();
