@@ -1445,3 +1445,13 @@ button{cursor:pointer}
 .closed-hours-table td{text-align:center;font-variant-numeric:tabular-nums}
 .closed-hours-table tbody tr:last-child>*{border-bottom:0}
 @media(max-width:390px){.closed-preorder-card{padding:20px 12px}.closed-hours{padding:8px 5px}.closed-hours-table th,.closed-hours-table td{padding:5px 3px}}
+
+/* Customer account access stays available even while the shop is closed. */
+.closed-account-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.closed-account-button{border:1px solid #d9bfa8;border-radius:9px;padding:8px 12px;min-height:38px;background:#fff;color:var(--brown);font:inherit;font-size:.78rem;font-weight:750;cursor:pointer}
+.closed-account-button:hover{background:#f7eee5}.closed-account-button:focus-visible{outline:2px solid var(--brown);outline-offset:2px}
+#closedSignInButton,.closed-rewards-button{background:var(--brown);color:#fff;border-color:var(--brown)}
+#closedSignInButton:hover,.closed-rewards-button:hover{background:#55341f}
+.closed-account-actions .hidden{display:none!important}
+.toast{z-index:10001;max-width:min(90vw,500px);width:max-content;white-space:normal;text-align:center}
+@media(max-width:390px){.closed-account-actions{justify-content:center;gap:6px}.closed-account-button{padding:8px 10px}}
