@@ -585,6 +585,7 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 .barista-order-card.online-order-selected .note-preview{display:none}
 .kbr-reward-linked-name{display:inline-flex;align-items:center;margin:3px 5px;padding:4px 8px;border-radius:999px;background:#e9f5e9;color:#205c35;font-weight:850;font-size:12px;max-width:100%;overflow-wrap:anywhere;vertical-align:middle}
 .barista-order-thumb .kbr-reward-linked-name{font-size:11px;padding:3px 6px}
+.kbr-online-customer-name{display:inline-block;margin:2px 5px;padding:3px 7px;border-radius:7px;background:#eef6ff;color:#174d86;font-size:12px;font-weight:800;line-height:1.3;vertical-align:middle;max-width:100%;overflow-wrap:anywhere}.barista-order-thumb .kbr-online-customer-name{font-size:11px;padding:2px 5px}
 </style>
 
 
@@ -1719,7 +1720,7 @@ function compactBaristaOrderSummary(order){
 
 function parseOnlineCustomerInfo(order){
   const note=String(order?.note||'');
-  const customer=(note.match(/Customer:\s*([^|]+)/i)||[])[1]?.trim()||'Online customer';
+  const customer=(note.match(/Customer:\s*([^|]+)/i)||[])[1]?.trim()||String(order?.customerName||order?.customer_name||'').trim()||'Online customer';
   const phone=(note.match(/Contact:\s*([^|]+)/i)||[])[1]?.trim()||'';
   const address=(note.match(/Address:\s*([^|]+)/i)||[])[1]?.trim()||'';
   const requested=(note.match(/Requested:\s*([^|]+)/i)||[])[1]?.trim()||'';
@@ -1757,6 +1758,11 @@ function kbrLinkedRewardNameHtml(orderNo){
   const name=window.KBRRewardOrderNames?.get(orderNo);
   return name?'<span class="kbr-reward-linked-name">👤 '+escapeHtml(name)+'</span>':'';
 }
+function baristaCustomerNameHtml(order){
+  if(!isOnlineBaristaOrder(order))return kbrLinkedRewardNameHtml(order.no);
+  const name=parseOnlineCustomerInfo(order).customer;
+  return name&&name!=='Online customer'?'<span class="kbr-online-customer-name">'+escapeHtml(name)+'</span>':kbrLinkedRewardNameHtml(order.no);
+}
 function renderBaristaOrders(){
   window.KBRRewardOrderNames?.refresh();
   ensureAllOpenUnits();
@@ -1786,7 +1792,7 @@ function renderBaristaOrders(){
       const online=isOnlineBaristaOrder(o);
       const summary=compactBaristaOrderSummary(o);
       return `<button class="barista-order-thumb ${svcClass} ${online?'online-order-thumb':''}" onclick="selectOpenOrder('${o.no}')">
-        <div class="barista-order-thumb-head"><b>Order #${displayNo} ${kbrLinkedRewardNameHtml(o.no)} <span class="barista-order-counts">· ${escapeHtml(summary)}</span></b><span class="barista-order-thumb-total">${peso(total)}</span></div>
+        <div class="barista-order-thumb-head"><b>Order #${displayNo} ${baristaCustomerNameHtml(o)} <span class="barista-order-counts">· ${escapeHtml(summary)}</span></b><span class="barista-order-thumb-total">${peso(total)}</span></div>
         <div class="barista-order-thumb-meta">${online?'🌐 Online · ':''}${orderServiceLabel(o)||'Order'}</div>
         <div class="barista-order-thumb-items">${items}${more}</div>
       </button>`;
@@ -1851,9 +1857,9 @@ function renderBaristaOrders(){
   const cleanHeader=onlineSelected
     ?(onlineOrderNumber?' · Online #'+escapeHtml(onlineOrderNumber):' · Online Order')
     :(order.note?' · '+escapeHtml(order.note):'');
-  baristaOrdersView.innerHTML=`<button class="barista-selected-order-toggle ${orderSvcClass} ${onlineSelected?'online-order-selected':''}" onclick="closeBaristaOrderDetail()"><span><span class="order-number-badge">Order #${String(order.no).replace(/\D/g,'').slice(-3).padStart(3,'0')}</span>${kbrLinkedRewardNameHtml(order.no)}<small>Tap this order again to show the order list</small></span><strong>${peso(total)}</strong></button>
+  baristaOrdersView.innerHTML=`<button class="barista-selected-order-toggle ${orderSvcClass} ${onlineSelected?'online-order-selected':''}" onclick="closeBaristaOrderDetail()"><span><span class="order-number-badge">Order #${String(order.no).replace(/\D/g,'').slice(-3).padStart(3,'0')}</span>${baristaCustomerNameHtml(order)}<small>Tap this order again to show the order list</small></span><strong>${peso(total)}</strong></button>
     <div class="barista-order-card ${orderSvcClass} ${onlineSelected?'online-order-selected':''}">
-      <div class="barista-order-head"><div><span class="order-number-badge">Order #${String(order.no).replace(/\D/g,'').slice(-3).padStart(3,'0')}</span>${kbrLinkedRewardNameHtml(order.no)}<span class="muted">${cleanHeader}</span><div class="barista-order-meta">${onlineSelected?'🌐 Online · ':''}${orderServiceLabel(order)} · ${order.date} · ${order.time}</div></div><div class="barista-order-total">${peso(total)}</div></div>
+      <div class="barista-order-head"><div><span class="order-number-badge">Order #${String(order.no).replace(/\D/g,'').slice(-3).padStart(3,'0')}</span>${baristaCustomerNameHtml(order)}<span class="muted">${cleanHeader}</span><div class="barista-order-meta">${onlineSelected?'🌐 Online · ':''}${orderServiceLabel(order)} · ${order.date} · ${order.time}</div></div><div class="barista-order-total">${peso(total)}</div></div>
       ${onlineSelected?onlineCustomerInfoHtml(order):`<div class="note-preview">${order.note?`📝 ${escapeHtml(order.note)}`:'No note added.'}</div>`}
       ${noteEditorOpenNo===String(order.no)?`<div class="note-editor"><textarea id="pendingOrderNoteInput" maxlength="250" placeholder="Add name, less ice, less sugar, special request, etc.">${escapeHtml(order.note||'')}</textarea><div class="note-editor-actions"><button class="secondary" onclick="closePendingNoteEditor()">Close</button><button class="primary" style="background:#2f8f4e;border-color:#2f8f4e" onclick="savePendingOrderNote()">Save note</button></div></div>`:''}
       <div class="report-note">${order.units.some(u=>u.paidByPoints)?'⭐ Reward drinks are already paid with points. Cash remaining: '+peso(total)+'.':'Original total: '+peso(originalTotal)+'. Drink discounts apply per cup.'} Add-ons are charged separately.</div>
