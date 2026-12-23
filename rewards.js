@@ -48,6 +48,24 @@ function toast(message){
 }
 
 
+let googleLinkInProgress=false;
+async function connectGoogleAccount(){
+  if(!authClient||!session?.user){toast('Sign in to connect your email.');return;}
+  if(session.user.identities?.some(identity=>identity.provider==='google')){toast('Google is already connected.');return;}
+  if(googleLinkInProgress)return;
+  googleLinkInProgress=true;
+  try{
+    const redirectTo=new URL('online.html',window.location.href).href;
+    const {error}=await authClient.auth.linkIdentity({
+      provider:'google',
+      options:{redirectTo,queryParams:{prompt:'select_account'}}
+    });
+    if(error)throw error;
+  }catch(error){
+    toast(/manual linking is disabled/i.test(error?.message||'')?'Email linking is currently unavailable. Please contact Kape Bar-Rio.':error?.message||'Could not connect Google. Please try again.');
+  }finally{googleLinkInProgress=false;}
+}
+
 const CATEGORY_ORDER=['Frappe & Smoothies','Coffee Series','Matcha Series','Milk Tea Series','Soda','Floats','Snackies','Ice Cream'];
 const REWARD_TIERS={
   bronze:{label:'Bronze',emoji:'🥉',min:1000,max:1500},
@@ -345,7 +363,7 @@ async function loadRewards(){
     const [snapshot,account]=await Promise.all([rpc('kbr_customer_rewards_snapshot',{}),rpc('kbr_customer_account_snapshot',{})]);
     if(session?.user?.id!==userId)return;
     renderRewards(snapshot);
-    window.KBRVirtualCard?.render($('kbrRewardsCardHost'),account?.profile,session.user,()=>rpc('kbr_customer_stamp_snapshot'));
+    window.KBRVirtualCard?.render($('kbrRewardsCardHost'),account?.profile,session.user,()=>rpc('kbr_customer_stamp_snapshot'),connectGoogleAccount);
     await loadPointsHistory(true);
   }catch(error){
     console.error('Rewards load failed',error);
