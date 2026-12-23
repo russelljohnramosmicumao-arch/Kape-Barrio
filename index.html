@@ -602,7 +602,10 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 }
 </style>
 
-</head>
+<style>
+.history-thumb .history-order-identity{min-width:0;display:flex;align-items:flex-start;flex-wrap:wrap;gap:3px}.history-thumb .history-order-identity .kbr-reward-linked-name,.history-thumb .history-order-identity .kbr-online-customer-name{margin:2px 0;font-size:11px;max-width:100%;overflow-wrap:anywhere}
+.history-thumb.online-history{background:#dbeafe!important;border-color:#2563eb!important;color:#123b74!important}.history-thumb.online-history .order-number-badge{background:#174ea6!important;border-color:#174ea6!important;color:white!important}.history-thumb.online-history .history-thumb-total,.history-thumb.online-history .history-thumb-item span:last-child{color:#174ea6!important}.history-thumb.online-history .history-thumb-meta,.history-thumb.online-history .history-thumb-items{color:#254f87!important}.history-thumb.online-history .kbr-reward-linked-name{background:#eef6ff;color:#174d86}
+</style></head>
 <body>
 <header>
   <div class="brand">
@@ -2023,11 +2026,31 @@ function showCompletedReceipt(receipt){
   receiptDrawer.classList.add('open');
 }
 function groupHistoryItems(items){return KBRReceiptLines.group(items);}
+function historyIsOnlineOrPickup(r){
+ const service=String(r?.serviceType||'').toLowerCase().replace(/[\s_-]/g,'');
+ return isOnlineBaristaOrder(r)||['pickup','delivery','onlinepickup','onlinedelivery'].includes(service);
+}
+function historyOrderCustomerHtml(r){
+ const linked=window.KBRRewardOrderNames?.getHistory(r._cloudId);
+ if(linked)return '<span class="kbr-reward-linked-name">👤 '+escapeHtml(linked)+'</span>';
+ if(historyIsOnlineOrPickup(r)){
+  const name=parseOnlineCustomerInfo(r).customer;
+  return name&&name!=='Online customer'?'<span class="kbr-online-customer-name">'+escapeHtml(name)+'</span>':'';
+ }
+ const savedName=String(r.customerName||'').trim();
+ return savedName?'<span class="kbr-reward-linked-name">👤 '+escapeHtml(savedName)+'</span>':'';
+}
+function historyServiceLabel(r){
+ if(!historyIsOnlineOrPickup(r))return orderServiceLabel(r);
+ const delivery=/delivery/i.test(String(r.serviceType||''))||/\bDELIVERY\b/i.test(String(r.note||''));
+ return (isOnlineBaristaOrder(r)?'Online · ':'')+(delivery?'Delivery':'Pick Up');
+}
 function renderHistory(){
   const period=document.getElementById('baristaHistoryPeriod')?.value||'today';
   const kind=document.getElementById('baristaHistoryKind')?.value||'all';
   const selectedDay=period==='yesterday'?previousDayKey():localDayKey();
   const receipts=(period==='all'?history:history.filter(r=>receiptDayKey(r)===selectedDay)).filter(r=>kind==='all'||r.payment===kind);
+  window.KBRRewardOrderNames?.refreshHistory(receipts.map(r=>r._cloudId));
   if(!receipts.length){
     baristaHistoryList.innerHTML='<div class="history-empty">No transactions yet.<br>Completed orders will appear here.</div>';
     baristaSalesReport.style.display='none';
@@ -2054,9 +2077,9 @@ function renderHistory(){
       const line=(Number(x.price)||0)*(Number(x.qty)||0);
       return `<div class="history-thumb-item"><span>${x.qty}× ${escapeHtml(x.name)}</span><span>${peso(line)}</span></div>`;
     }).join('');
-    return `<div class="history-thumb ${orderServiceClass(r)}">
-      <div class="history-thumb-head"><span class="order-number-badge">Order #${String(r.no).replace(/\D/g,'').slice(-3).padStart(3,'0')}</span><span class="history-thumb-total">${peso(KBRPayments.isNonSale(r)?KBRPayments.value(r):r.total)}</span></div>
-      <div class="history-thumb-meta">${escapeHtml(r.date||'')} · ${escapeHtml(r.time||'')}</div><div class="history-thumb-meta">${serviceLabel(r.serviceType)||''} · ${escapeHtml(KBRPayments.label(r))}${KBRPayments.isNonSale(r)?' · Sales ₱0':''}</div>
+    return `<div class="history-thumb ${orderServiceClass(r)} ${historyIsOnlineOrPickup(r)?'online-history':''}">
+      <div class="history-thumb-head"><div class="history-order-identity"><span class="order-number-badge">Order #${String(r.no).replace(/\D/g,'').slice(-3).padStart(3,'0')}</span>${historyOrderCustomerHtml(r)}</div><span class="history-thumb-total">${peso(KBRPayments.isNonSale(r)?KBRPayments.value(r):r.total)}</span></div>
+      <div class="history-thumb-meta">${escapeHtml(r.date||'')} · ${escapeHtml(r.time||'')}</div><div class="history-thumb-meta">${escapeHtml(historyServiceLabel(r))} · ${escapeHtml(KBRPayments.label(r))}${KBRPayments.isNonSale(r)?' · Sales ₱0':''}</div>
       <div class="history-thumb-items">${items}</div>
       ${r.cancelled?`<div class="history-thumb-meta"><b>Cancelled</b> · ${escapeHtml(r.cancellationReason||'')}<br>${escapeHtml(r.cancelledAt?new Date(r.cancelledAt).toLocaleString('en-PH',{timeZone:'Asia/Manila'}):'')}</div>`:r._cloudId?`<button class="secondary" onclick="cancelCompletedTransaction('${r._cloudId}')">Cancel transaction</button>`:''}
       ${r.note?`<div class="history-thumb-meta">📝 ${escapeHtml(r.note)}</div>`:''}
@@ -2437,7 +2460,7 @@ setInterval(()=>runDailyCsvCheck(),60000);
 render();
 if(customerServiceType){const start=document.getElementById('serviceStart');if(start)start.style.display='none';}else{showCustomerStart();}
 </script>
-<script src="sync-config.js"></script><script src="sync-core.js?v=usage-reads-v1"></script><script src="sync-ui.js"></script><script src="pay-later.js?v=unpaid-only-ledger-v7"></script><script src="app-sync-v135.js?v=customer-payment-v177"></script><script src="rewards-scanner.js?v=9-payment-three-choice"></script>
+<script src="sync-config.js"></script><script src="sync-core.js?v=usage-reads-v1"></script><script src="sync-ui.js"></script><script src="pay-later.js?v=unpaid-only-ledger-v7"></script><script src="app-sync-v135.js?v=customer-payment-v177"></script><script src="rewards-scanner.js?v=10-history-customers"></script>
 <script src="app-links.js?v=host-links-v26"></script><script src="page-tools.js?v=host-home-v26"></script>
 <script id="kbr-online-order-blue-script">
 (()=>{
