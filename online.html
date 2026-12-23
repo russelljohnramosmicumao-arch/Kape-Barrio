@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="online-orders.css?v=compact-months-v5">
-  <link rel="stylesheet" href="virtual-rewards-card.css?v=1">
+  <link rel="stylesheet" href="virtual-rewards-card.css?v=card-layout-v2">
 <style id="kbr-mobile-payments-style">
 .payment-buttons{flex-wrap:wrap}\n.payment-buttons .mobile-payment-options{display:flex;flex-wrap:wrap;gap:9px;grid-column:1/-1;width:100%}
 .payment-buttons .mobile-payment-options.hidden{display:none}
@@ -690,7 +690,7 @@
     <button id="footerPrivacyButton" type="button">Privacy Policy</button>
   </footer>
 
-  <dialog id="kbrVirtualCardDialog" class="kbr-card-dialog" aria-label="My KBR Rewards Card"><button id="kbrVirtualCardClose" class="kbr-card-close" type="button" aria-label="Close rewards card">×</button><div id="kbrAccountCardHost"></div></dialog>
+  <dialog id="kbrVirtualCardDialog" class="kbr-card-dialog" aria-label="My KBR Rewards Card"><button id="kbrVirtualCardClose" class="kbr-card-close" type="button" aria-label="Close rewards card">×</button><div id="kbrAccountCardHost"></div><a class="kbr-card-redeem" href="./rewards.html#redeem">Click here to use points for drinks</a><a class="kbr-card-history-toggle" href="./rewards.html#history">Points History</a></dialog>
   <div id="toast" class="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -698,7 +698,7 @@
   <script src="shop-hours-client.js?v=1" defer></script>
   <script src="fruity-promos.js?v=managed-promo-v12" defer></script>
   <script src="seasonal-promos.js?v=christmas-mango-image-v5" defer></script>
-  <script src="virtual-rewards-card.js?v=1" defer></script>
+  <script src="virtual-rewards-card.js?v=card-layout-v2" defer></script>
   <script src="online-orders.js?v=pickup-no-fee-v1" defer></script>
 
 
