@@ -273,7 +273,9 @@ function addFruityPromoOnline(picks,offer){
 const FEATURED_FRAPPE_ORDER=["Mango Matcha Frappe","Mango Strawberry Smoothie","Matcha Frappe","Mango Smoothie","Mekus de Berries"];
 const frappeDisplayRank=p=>{const i=FEATURED_FRAPPE_ORDER.indexOf(p.name);return i<0?FEATURED_FRAPPE_ORDER.length:i;};
 function frappeBadge(p){if(p.category!=="Frappe & Smoothies")return '';if(p.name===FEATURED_FRAPPE_ORDER[0])return '<span class="best-seller-badge new-frappe-badge">New 🔥</span>';return FEATURED_FRAPPE_ORDER.slice(1,4).includes(p.name)?'<span class="best-seller-badge">Best Seller</span>':'';}
+const KBR_TALL_DRINK_CATEGORIES=new Set(["Frappe & Smoothies","Coffee Series","Matcha Series","Milk Tea Series","Soda","Fruit Soda","Floats","Specials"]);
 function renderMenu(){
+ $('menuGrid').classList.toggle("kbr-drink-grid",KBR_TALL_DRINK_CATEGORIES.has(category));
  if(category==='Promos'){
   $('categoryTitle').textContent='🎉 Promos';
   $('emptyState').classList.add('hidden');
@@ -301,7 +303,7 @@ function renderMenu(){
   $('emptyState').classList.toggle('hidden',filtered.length>0);
 
   $('menuGrid').innerHTML=filtered.map(item=>`
-    <article class="menu-card ${itemVariants(item).length?'':'menu-unavailable'}" aria-disabled="${!itemVariants(item).length}" data-product="${attr(item.productId||item.name)}"
+    <article class="menu-card ${itemVariants(item).length?'':'menu-unavailable'}${KBR_TALL_DRINK_CATEGORIES.has(item.category)&&!item.food?' kbr-drink-card':''}" aria-disabled="${!itemVariants(item).length}" data-product="${attr(item.productId||item.name)}"
              tabindex="0" role="button" aria-label="Choose ${attr(item.name||'item')}">
       <div class="kbr-product-photo"><img src="${attr(resolveImage(item))}" alt="${attr(item.name)}" loading="lazy"
            onerror="this.style.visibility='hidden'">${frappeBadge(item)}${itemVariants(item).length?'':'<span class="kbr-unavailable-ribbon">NOT AVAILABLE</span>'}</div>
@@ -2386,7 +2388,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=frappe-featured-v1',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=tall-drinks-v1',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }

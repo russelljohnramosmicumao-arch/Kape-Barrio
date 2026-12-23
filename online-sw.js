@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-frappe-featured-v130';
+const CACHE='kbr-online-tall-drinks-v131';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',
@@ -7,7 +7,7 @@ const ASSETS=[
   './images/fruity-3-fries-hero.svg?v=1',
   './images/fruity-2-fries-hero.svg?v=1',
   './online-orders.css?v=compact-months-v5',
-  './online-orders.js?v=frappe-featured-v1',
+  './online-orders.js?v=tall-drinks-v1',
   './virtual-rewards-card.js?v=google-link-guard-v1', './virtual-rewards-card.css?v=white-cups-v2',
   './rewards.html', './rewards.js?v=google-link-guard-v1', './rewards.css?v=73',
   './seasonal-promos.js?v=christmas-mango-image-v5', './images/christmas-frappe-promo-tile.png', './images/mango-strawberry-smoothie-v2.png',

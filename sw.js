@@ -1,4 +1,4 @@
-const CACHE="kbr-frappe-featured-v210";
+const CACHE="kbr-tall-drinks-v211";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[

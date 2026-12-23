@@ -352,7 +352,18 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 .start-barista-btn.kbr-quiet-staff-entry{font-size:36px;min-width:64px;min-height:64px}
 .header-barista.kbr-quiet-staff-entry{margin-left:0;font-size:20px;flex:0 0 44px;padding:0}
 @media(max-width:699px){.brand{gap:8px}.header-category{min-width:0;flex-shrink:1}.header-barista.kbr-quiet-staff-entry{flex-basis:44px}}
-.kbr-product-photo{position:relative;overflow:hidden;border-radius:12px}.kbr-unavailable-ribbon{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);background:#a52c27e8;color:white;font-size:clamp(10px,1.4vw,16px);font-weight:900;text-align:center;padding:9px 2px;letter-spacing:.02em;pointer-events:none}.product-choice:disabled .product-img{opacity:.65}
+.kbr-product-photo{position:relative;overflow:hidden;border-radius:12px}
+.grid.kbr-drink-grid{grid-template-columns:repeat(auto-fill,minmax(min(184px,100%),1fr))}
+@media(max-width:699px){.grid.kbr-drink-grid{grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr))}}
+
+/* Tall drink tiles: leave a clear ribbon band and align cup canvases at the bottom. */
+.kbr-drink-card .kbr-product-photo{container-type:inline-size;padding-top:38px}
+.kbr-drink-card .best-seller-badge{top:11px;left:8px;transform:rotate(-14deg);transform-origin:center;font-size:10px;line-height:1;padding:4px 8px;white-space:nowrap}
+@media(max-width:699px){.kbr-drink-card .best-seller-badge{font-size:9px;padding:4px 7px}}
+
+.kbr-drink-card .product-img{width:100%;height:auto;aspect-ratio:1/1;max-height:230px;object-fit:contain;object-position:center bottom;display:block}
+@supports(height:1cqi){.kbr-drink-card .product-img{height:min(230px,100cqi);aspect-ratio:auto}}
+.kbr-unavailable-ribbon{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);background:#a52c27e8;color:white;font-size:clamp(10px,1.4vw,16px);font-weight:900;text-align:center;padding:9px 2px;letter-spacing:.02em;pointer-events:none}.product-choice:disabled .product-img{opacity:.65}
 </style><link rel="stylesheet" href="sync.css">
 
 <link rel="stylesheet" href="page-tools.css">
@@ -768,6 +779,7 @@ const BEST_SELLERS=[
   ["Soda","Green Apple Fruit Soda"],["Soda","Strawberry Fruit Soda"],["Floats","Chuckie Float"],["Floats","Dutchmill Float"]
 ];
 const BEST_SELLER_KEYS=new Set(BEST_SELLERS.map(([cat,nm])=>`${cat}||${nm}`));
+const KBR_TALL_DRINK_CATEGORIES=new Set(["Frappe & Smoothies","Coffee Series","Matcha Series","Milk Tea Series","Soda","Fruit Soda","Floats","Specials"]);
 const CATEGORY_ORDER=["Promos","Frappe & Smoothies","Coffee Series","Matcha Series","Milk Tea Series","Soda","Floats","Specials","Snackies","Ice Cream"];
 const cats=[...new Set([...CATEGORY_ORDER,...PRODUCTS.map(p=>p.category)])];
 function peso(n){const num=Number(n)||0;return "₱"+num.toLocaleString("en-PH",{minimumFractionDigits:Number.isInteger(num)?0:2,maximumFractionDigits:2})}
@@ -985,6 +997,7 @@ function addFruityPromoStore(picks,promo){
  showActionToast('Bundle added · ₱'+promo.price);return true;
 }
 function render(){
+  products.classList.toggle("kbr-drink-grid",KBR_TALL_DRINK_CATEGORIES.has(category));
   renderTabs();
   headerCategory.textContent=CATEGORY_LABELS[category]||category;
   sectionTitle.innerHTML=`<button class="sectionTitle sectionTitleButton" onclick="document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'})">${escapeHtml(CATEGORY_LABELS[category]||category)}</button>`;
@@ -1008,7 +1021,7 @@ function render(){
   const items=specialItems(category);
   products.innerHTML=items.map(p=>{
     const badge=p.category==="Frappe & Smoothies"&&p.name==="Mango Matcha Frappe"?'<span class="best-seller-badge new-frappe-badge">New 🔥</span>':isBestSeller(p)?'<span class="best-seller-badge">Best Seller</span>':'';
-    return `<div class="card">${badge}<button class="product-choice" data-index="${PRODUCTS.indexOf(p)}" ${['not-available','unavailable','out-of-stock'].includes(p.availability)?'disabled aria-label="Not Available"':p.pricePending?'disabled aria-label="Price not set"':''} style="border:0;background:none;width:100%;padding:0;color:inherit;cursor:pointer"><div class="kbr-product-photo">${p.image?`<img class="product-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">`: '<div class="product-img" style="display:grid;place-items:center;font-size:36px">☕</div>'}${['not-available','unavailable','out-of-stock'].includes(p.availability)?'<span class="kbr-unavailable-ribbon">NOT AVAILABLE</span>':''}</div><h3>${escapeHtml(p.name)}</h3>${saltedChoice(p)?'<small style="display:block;font-style:italic;font-weight:400;font-size:12px;margin-top:3px">With Salted Version</small>':''}${p.pricePending?'<small>Price not set</small>':''}</button></div>`;
+    return `<div class="card${KBR_TALL_DRINK_CATEGORIES.has(p.category)&&!p.food?' kbr-drink-card':''}">${badge}<button class="product-choice" data-index="${PRODUCTS.indexOf(p)}" ${['not-available','unavailable','out-of-stock'].includes(p.availability)?'disabled aria-label="Not Available"':p.pricePending?'disabled aria-label="Price not set"':''} style="border:0;background:none;width:100%;padding:0;color:inherit;cursor:pointer"><div class="kbr-product-photo">${p.image?`<img class="product-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">`: '<div class="product-img" style="display:grid;place-items:center;font-size:36px">☕</div>'}${['not-available','unavailable','out-of-stock'].includes(p.availability)?'<span class="kbr-unavailable-ribbon">NOT AVAILABLE</span>':''}</div><h3>${escapeHtml(p.name)}</h3>${saltedChoice(p)?'<small style="display:block;font-style:italic;font-weight:400;font-size:12px;margin-top:3px">With Salted Version</small>':''}${p.pricePending?'<small>Price not set</small>':''}</button></div>`;
   }).join("");
   products.querySelectorAll(".product-choice").forEach(btn=>btn.onclick=()=>chooseProduct(PRODUCTS[Number(btn.dataset.index)]));
   updateCartBar();
