@@ -112,6 +112,10 @@ async function rpc(name,payload={}){
 
 function toast(message){
   const el=$('toast');
+  // Keep auth feedback visible over the closed-shop gate and inside native modal dialogs.
+  const activeDialog=document.activeElement?.closest?.('dialog[open]');
+  const dialog=activeDialog||Array.from(document.querySelectorAll('dialog[open]')).pop();
+  const parent=dialog||document.body;if(el.parentElement!==parent)parent.append(el);
   el.textContent=message;
   el.classList.add('show');
   clearTimeout(toast.timer);
@@ -1673,6 +1677,10 @@ function updateAccountUI(){
   const button=$('customerAccountButton');
   const signed=!!customerSession?.user;
   $('pointsSignInHero')?.classList.toggle('hidden',signed);
+  for(const id of ['closedSignInButton','closedRegisterButton'])$(id)?.classList.toggle('hidden',signed);
+  for(const id of ['closedMyAccountButton','closedRewardsButton'])$(id)?.classList.toggle('hidden',!signed);
+  const closedRewards=$('closedRewardsButton');
+  if(closedRewards){const points=customerProfile?.points;closedRewards.textContent=signed&&points!=null?'Redeem Points · '+Number(points).toLocaleString('en-PH')+' pts':'Redeem Points';}
 
   button.innerHTML='<span class="account-icon">👤</span><small>My Account</small>';
   button.classList.toggle('signed-in',signed);
@@ -1944,6 +1952,17 @@ document.querySelectorAll('.sweetness-option').forEach(btn=>{
   });
 });
 
+$('closedSignInButton')?.addEventListener('click',()=>{
+  if(customerSession?.user){$('customerAccountButton')?.click();return;}
+  $('welcomeSignInButton')?.click();
+});
+$('closedRegisterButton')?.addEventListener('click',()=>{
+  if(customerSession?.user){$('customerAccountButton')?.click();return;}
+  showAccountEntryStep('register');
+  const dialog=$('accountDialog');if(dialog&&!dialog.open)dialog.showModal();
+});
+$('closedMyAccountButton')?.addEventListener('click',()=>$('customerAccountButton')?.click());
+$('closedRewardsButton')?.addEventListener('click',()=>$('pointsButton')?.click());
 $('closedOrderLaterButton')?.addEventListener('click',()=>closedPreorderShow('service'));
 $('closedPreorderBackIntro')?.addEventListener('click',()=>closedPreorderShow('intro'));
 $('closedPreorderBackService')?.addEventListener('click',()=>closedPreorderShow('service'));
@@ -2234,7 +2253,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=hours-table-v3',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=closed-account-v4',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }
