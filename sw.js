@@ -1,4 +1,4 @@
-const CACHE="kbr-online-customer-name-v206";
+const CACHE="kbr-rewards-white-cups-v207";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
