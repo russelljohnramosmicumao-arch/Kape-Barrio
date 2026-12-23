@@ -1,11 +1,11 @@
-const CACHE="kbr-ordering-christmas-checkout-test-v200";
+const CACHE="kbr-barista-rewards-payment-v201";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
  "./","./index.html","./manifest.json","./icons/icon-192.png",
  "./sync-config.js","./sync-core.js?v=usage-reads-v1",
  "./sync-ui.js","./menu-store.js?v=flavor-stock-v2","./menu-defaults.js",
- "./app-sync-v135.js?v=customer-payment-v177","./rewards-scanner.js?v=8-payment-phone-first",
+ "./app-sync-v135.js?v=customer-payment-v177","./rewards-scanner.js?v=9-payment-three-choice",
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
