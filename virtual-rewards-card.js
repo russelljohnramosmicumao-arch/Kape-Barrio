@@ -1,4 +1,4 @@
-/* Existing customer QR identity; stamp earning remains disabled pending POS integration. */
+/* Customer identity and server-verified stamp collection. */
 (function(w){
  'use strict';
  const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -7,7 +7,7 @@
   if(typeof w.QRCode==='function'){try{new w.QRCode(target,{text:'KBR-CUSTOMER:'+user.id.toLowerCase(),width:size,height:size,colorDark:'#1d1713',colorLight:'#ffffff',correctLevel:w.QRCode.CorrectLevel.M});return;}catch{}}
   target.textContent='QR unavailable';
  }
- function render(host,profile,user){
+ function render(host,profile,user,loadStamps){
   if(!host)return;
   if(user?.id&&host.dataset.cardOwner===user.id&&host.querySelector('.kbr-card-qr-dialog[open]'))return;
   host.replaceChildren();host.dataset.cardOwner=user?.id||'';
@@ -43,7 +43,21 @@
    slot.append(make('span','kbr-stamp-index',i===10?'FREE':i===5?'5 · 10%':String(i)));
    slot.setAttribute('aria-label',i===10?'10th drink free':i===5?'Fifth stamp, 10 percent discount':'Stamp '+i);slots.append(slot);
   }
-  card.append(slots,make('p','kbr-card-status','Stamp collection coming soon. Your existing points and QR are active.'));
+  const status=make('p','kbr-card-status','Checking stamp collection…');
+  status.setAttribute('aria-live','polite');
+  card.append(slots,status);
+  const update=s=>{
+   if(!host.contains(card)||host.dataset.cardOwner!==user.id)return;
+   if(!s||!['closed','test','live'].includes(s.mode)){status.textContent='Unable to check stamps. Please reopen your card to try again.';return;}
+   const n=Math.max(0,Math.min(9,Number(s.stamps)||0)),full=Math.max(0,Number(s.fullCards)||0);
+   const visible=n|| (full>0?9:0);
+   Array.from(slots.children).forEach((slot,i)=>{slot.classList.toggle('kbr-stamp-earned',i<visible);slot.classList.toggle('kbr-stamp-ready',i===9&&visible===9);if(i<visible)slot.setAttribute('aria-label','Collected stamp '+(i+1));});
+   if(s.mode==='closed'){status.textContent='Stamp collection starts on January 1, 2027.';return;}
+   const prefix=s.mode==='test'?'Stamp collection starts on January 1, 2027. Your private test mode is active. Test stamps reset at launch. ':'';
+   status.textContent=prefix+visible+'/9 stamps collected'+(full?' · '+full+' completed card'+(full===1?'':'s')+' (free-drink redemption pending)':'')+'.';
+  };
+  if(typeof loadStamps==='function')Promise.resolve().then(loadStamps).then(update).catch(()=>update(null));
+  else status.textContent='Stamp collection starts on January 1, 2027.';
   const terms=make('footer','kbr-card-terms');terms.append(make('strong','','9 paid drinks, 10th drink is free.'),make('span','','Card expires in 6 months.'));card.append(terms,qrDialog);
   host.append(card);
  }
