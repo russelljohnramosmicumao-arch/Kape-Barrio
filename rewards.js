@@ -396,11 +396,16 @@ async function loadPointsHistory(reset=false){
  finally{historyLoading=false;more.disabled=false;}
 }
 $('kbrHistoryMore')?.addEventListener('click',()=>loadPointsHistory(false));
-$('kbrUsePoints')?.addEventListener('click',()=>{
- const panel=$('kbrRedeemPanel'),button=$('kbrUsePoints'),open=panel.classList.contains('kbr-card-hidden');
- panel.classList.toggle('kbr-card-hidden',!open);button.setAttribute('aria-expanded',String(open));
- button.textContent=open?'Hide drinks and reward tiers':'Click here to use points for drinks';if(open)panel.scrollIntoView({behavior:'smooth',block:'start'});
-});
+function showRewardsPanel(name,scroll=true){
+ const redeem=$('kbrRedeemPanel'),history=$('kbrHistoryPanel');
+ const showRedeem=name==='redeem',showHistory=name==='history';
+ redeem?.classList.toggle('kbr-card-hidden',!showRedeem);history?.classList.toggle('kbr-card-hidden',!showHistory);
+ $('kbrUsePoints')?.setAttribute('aria-expanded',String(showRedeem));$('kbrShowHistory')?.setAttribute('aria-expanded',String(showHistory));
+ if(scroll&&name)(showRedeem?redeem:history)?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('kbrUsePoints')?.addEventListener('click',()=>showRewardsPanel($('kbrRedeemPanel').classList.contains('kbr-card-hidden')?'redeem':''));
+$('kbrShowHistory')?.addEventListener('click',()=>{const open=$('kbrHistoryPanel').classList.contains('kbr-card-hidden');showRewardsPanel(open?'history':'');if(open)loadPointsHistory(true);});
+if(location.hash==='#redeem'||location.hash==='#history')showRewardsPanel(location.hash.slice(1),false);
 $('kbrAffordableOnly')?.addEventListener('change',()=>{rewardCategory='';renderRewardBrowser();});
 $('rewardsCartButton')?.addEventListener('click',()=>{
   window.location.href='./online.html#cart';
