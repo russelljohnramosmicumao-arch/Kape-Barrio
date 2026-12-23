@@ -633,7 +633,17 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 <style>
 .history-thumb .history-order-identity{min-width:0;display:flex;align-items:flex-start;flex-wrap:wrap;gap:3px}.history-thumb .history-order-identity .kbr-reward-linked-name,.history-thumb .history-order-identity .kbr-online-customer-name{margin:2px 0;font-size:11px;max-width:100%;overflow-wrap:anywhere}
 .history-thumb.online-history{background:#dbeafe!important;border-color:#2563eb!important;color:#123b74!important}.history-thumb.online-history .order-number-badge{background:#174ea6!important;border-color:#174ea6!important;color:white!important}.history-thumb.online-history .history-thumb-total,.history-thumb.online-history .history-thumb-item span:last-child{color:#174ea6!important}.history-thumb.online-history .history-thumb-meta,.history-thumb.online-history .history-thumb-items{color:#254f87!important}.history-thumb.online-history .kbr-reward-linked-name{background:#eef6ff;color:#174d86}
-</style></head>
+</style><style id="kbr-foam-accent">
+#sizeOptions.kbr-foam-size-row{display:grid;grid-template-columns:repeat(var(--kbr-foam-columns,4),minmax(0,1fr));gap:6px}
+#sizeOptions.kbr-foam-size-row>*{min-width:0;overflow-wrap:anywhere}
+#sizeOptions.kbr-foam-size-row .kbr-foam-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 3px;font-size:12px;line-height:1.08;text-align:center}
+.kbr-foam-preview:disabled{opacity:1;cursor:not-allowed;background:#ffedc6;color:#6b321a;border:2px solid #b65b28;border-radius:12px;box-shadow:0 2px 5px #95532326}
+.kbr-foam-preview .kbr-foam-new{display:inline-block;background:#9b3d1d;color:#fff;border-radius:999px;padding:2px 5px;font-size:9px;font-weight:900;line-height:1.1;letter-spacing:.04em}
+.kbr-foam-preview .kbr-foam-name{font-size:12px;font-weight:850;line-height:1.1}
+.kbr-foam-preview .kbr-foam-soon{font-size:10px;font-weight:800;line-height:1.1;color:#77401e}
+@media(max-width:375px){#sizeOptions.kbr-foam-size-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
 <body>
 <header>
   <div class="brand">
@@ -1176,7 +1186,7 @@ function customerAddon(p){if(p?.food)return null;if(p?.category==='Coffee Series
 function toggleCustomerAddon(){const a=customerAddon(selected.p);if(!a)return;selected.addons=selected.addons?.[a.key]?{}:{[a.key]:1};renderSizes();}
 function renderSizes(){
   const product=selected.p;
-  sizeOptions.style.gridTemplateColumns='';
+  sizeOptions.style.gridTemplateColumns='';sizeOptions.classList.remove('kbr-foam-size-row');sizeOptions.style.removeProperty('--kbr-foam-columns');
   const available=availableStoreSizes(product,selected.type);
   if(!available.length){
     sizeOptions.innerHTML='<p>This size or variant is currently unavailable.</p>';
@@ -1185,9 +1195,10 @@ function renderSizes(){
   }
   if(!available.some(x=>x.index===selected.sizeIndex))selected.sizeIndex=available[0].index;
   sizeOptions.innerHTML=available.map(x=>`<button class="opt ${x.index===selected.sizeIndex?'selected':''}" onclick="selected.sizeIndex=${x.index};renderSizes();renderSweetness()">${escapeHtml(x.size)}<span>${peso(Number(x.price)+diabeticFee(x.size,selected.sweetness,product))}</span></button>`).join("");
-  const addon=customerAddon(product);if(addon){sizeOptions.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';sizeOptions.innerHTML+= '<button type="button" class="opt '+(selected.addons?.[addon.key]?'selected':'')+'" onclick="toggleCustomerAddon()">'+addon.name+'<span>+'+peso(addon.price)+'</span></button>';}
-  // Display-only preview: deliberately never put foam in selected.addons.
-  if(available.some(x=>foamPlaceholderEligible(product,x.size)))sizeOptions.innerHTML+='<button type="button" class="opt" disabled aria-disabled="true" style="grid-column:1/-1;opacity:.72;cursor:not-allowed;background:#f4f0ec;border-color:#d9d0c6;color:#695c50">Cream Cheese Foam<span>Coming soon</span></button>';
+  const addon=customerAddon(product),showFoam=available.some(x=>foamPlaceholderEligible(product,x.size));
+  // Display-only preview: no event handler and no selected.addons key.
+  if(showFoam){sizeOptions.classList.add('kbr-foam-size-row');sizeOptions.style.setProperty('--kbr-foam-columns',String(Math.min(4,available.length+1+(addon?1:0))));sizeOptions.innerHTML+='<button type="button" class="opt kbr-foam-preview" disabled aria-disabled="true"><span class="kbr-foam-new">NEW</span><strong class="kbr-foam-name">Cream Cheese Foam</strong><small class="kbr-foam-soon">Coming soon</small></button>';}
+  if(addon){if(!showFoam)sizeOptions.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';sizeOptions.innerHTML+= '<button type="button" class="opt '+(selected.addons?.[addon.key]?'selected':'')+'" onclick="toggleCustomerAddon()">'+addon.name+'<span>+'+peso(addon.price)+'</span></button>';}
   selType.textContent=selected.type==='premium'?'Premium':'Budget / Standard';
   if(isSiomaiOrderProduct(product)&&available.length===1&&/^1\s*pc$/i.test(available[0].size)){sizeOptions.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';sizeOptions.innerHTML=siomaiStoreQuick(available[0].price);selType.textContent='Per piece · '+peso(available[0].price);updateSiomaiStoreTotal();}
 }
@@ -1613,7 +1624,7 @@ function baristaAddon(uid,key,delta){
 function baristaAddonControls(unit,paid,sourceItem){
   const locked=paid?'disabled':'';
   const count=Object.values(unit.addons||{}).reduce((sum,n)=>sum+(Number(n)||0),0);
-  return `<details class="addon-menu" ${openAddonUnits.has(unit.uid)?'open':''} ontoggle="toggleBaristaAddons('${unit.uid}',this.open)"><summary onclick="event.stopPropagation()">Add-ons${count?' · '+count:''}</summary><div class="addon-controls">${allowedUnitAddons(unit).map(([key,a])=>`<div class="addon-control"><span>${a.name} · ${peso(a.price)}</span><button class="discount-btn" ${locked} ${!unit.addons?.[key]?'disabled':''} aria-label="Remove ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',-1)">−</button><b>${Number(unit.addons?.[key])||0}</b><button class="discount-btn" ${locked} aria-label="Add ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',1)">+</button></div>`).join('')}${!paid&&sourceItem&&foamPlaceholderEligible(sourceItem,unit.size)&&foamPlaceholderEligible(unit,unit.size)?'<button type="button" class="addon-control" disabled aria-disabled="true" style="opacity:.72;cursor:not-allowed;display:block;text-align:left;color:#695c50;background:#f4f0ec;border-color:#d9d0c6"><span>Cream Cheese Foam · Coming soon</span></button>':''}</div></details>`;
+  return `<details class="addon-menu" ${openAddonUnits.has(unit.uid)?'open':''} ontoggle="toggleBaristaAddons('${unit.uid}',this.open)"><summary onclick="event.stopPropagation()">Add-ons${count?' · '+count:''}</summary><div class="addon-controls">${allowedUnitAddons(unit).map(([key,a])=>`<div class="addon-control"><span>${a.name} · ${peso(a.price)}</span><button class="discount-btn" ${locked} ${!unit.addons?.[key]?'disabled':''} aria-label="Remove ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',-1)">−</button><b>${Number(unit.addons?.[key])||0}</b><button class="discount-btn" ${locked} aria-label="Add ${a.name}" onclick="event.stopPropagation();baristaAddon('${unit.uid}','${key}',1)">+</button></div>`).join('')}${!paid&&sourceItem&&foamPlaceholderEligible(sourceItem,unit.size)&&foamPlaceholderEligible(unit,unit.size)?'<button type="button" class="addon-control kbr-foam-preview" disabled aria-disabled="true" style="display:flex;gap:6px;align-items:center;text-align:left"><span class="kbr-foam-new">NEW</span><strong class="kbr-foam-name">Cream Cheese Foam</strong><small class="kbr-foam-soon">Coming soon</small></button>':''}</div></details>`;
 }
 
 function orderUnitTotal(unit){

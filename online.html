@@ -48,7 +48,17 @@
   @supports(height:1cqi){.kbr-drink-card .kbr-product-photo img{height:min(180px,100cqi)}}
 }
 
-</style></head>
+</style><style id="kbr-foam-accent">
+#sizeOptions.kbr-foam-size-row{display:grid;grid-template-columns:repeat(var(--kbr-foam-columns,4),minmax(0,1fr));gap:6px}
+#sizeOptions.kbr-foam-size-row>*{min-width:0;overflow-wrap:anywhere}
+#sizeOptions.kbr-foam-size-row .kbr-foam-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 3px;font-size:12px;line-height:1.08;text-align:center}
+.kbr-foam-preview:disabled{opacity:1;cursor:not-allowed;background:#ffedc6;color:#6b321a;border:2px solid #b65b28;border-radius:12px;box-shadow:0 2px 5px #95532326}
+.kbr-foam-preview .kbr-foam-new{display:inline-block;background:#9b3d1d;color:#fff;border-radius:999px;padding:2px 5px;font-size:9px;font-weight:900;line-height:1.1;letter-spacing:.04em}
+.kbr-foam-preview .kbr-foam-name{font-size:12px;font-weight:850;line-height:1.1}
+.kbr-foam-preview .kbr-foam-soon{font-size:10px;font-weight:800;line-height:1.1;color:#77401e}
+@media(max-width:375px){#sizeOptions.kbr-foam-size-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
 <body>
   <div id="closedPreorderGate" class="closed-preorder-gate hidden">
     <div class="closed-preorder-card">
@@ -729,7 +739,7 @@
   <script src="fruity-promos.js?v=managed-promo-v12" defer></script>
   <script src="seasonal-promos.js?v=christmas-mango-image-v5" defer></script>
   <script src="virtual-rewards-card.js?v=google-link-guard-v1" defer></script>
-  <script src="online-orders.js?v=foam-coming-soon-v1" defer></script>
+  <script src="online-orders.js?v=foam-accent-v2" defer></script>
 
 
 

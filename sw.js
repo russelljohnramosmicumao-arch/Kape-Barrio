@@ -1,4 +1,4 @@
-const CACHE="kbr-foam-placeholder-v213";
+const CACHE="kbr-foam-accent-v214";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
