@@ -1727,7 +1727,7 @@ function updateAccountUI(){
   $('guestAccountView').classList.toggle('hidden',signed);
   $('signedInAccountView').classList.toggle('hidden',!signed);
 
-  if(!signed)return;
+  if(!signed){$('kbrVirtualCardDialog')?.close();$('kbrAccountCardHost')?.replaceChildren();return;}
 
   const user=customerSession.user;
   if($('connectGoogleButton')){
@@ -1742,7 +1742,7 @@ function updateAccountUI(){
 
   $('customerPoints').textContent=Number(customerProfile?.points||0).toLocaleString('en-PH');
   renderCustomerPointsProgress();
-  renderCustomerRewardQr();
+  if($('kbrVirtualCardDialog')?.open)window.KBRVirtualCard?.render($('kbrAccountCardHost'),customerProfile,customerSession?.user);
 
   const avatar=customerProfile?.avatarUrl||user.user_metadata?.avatar_url||'';
   if(avatar){
@@ -2146,6 +2146,14 @@ $('termsDone')?.addEventListener('click',()=>$('termsDialog')?.close());
 $('privacyClose')?.addEventListener('click',()=>$('privacyDialog')?.close());
 $('privacyDone')?.addEventListener('click',()=>$('privacyDialog')?.close());
 
+$('kbrOpenVirtualCard')?.addEventListener('click',()=>{
+ if(!customerSession?.user)return;
+ window.KBRVirtualCard?.render($('kbrAccountCardHost'),customerProfile,customerSession.user);
+ const d=$('kbrVirtualCardDialog');if(d&&!d.open)d.showModal();
+});
+$('kbrVirtualCardClose')?.addEventListener('click',()=>$('kbrVirtualCardDialog')?.close());
+$('kbrVirtualCardDialog')?.addEventListener('close',()=>$('kbrAccountCardHost')?.replaceChildren());
+$('kbrAccountRewards')?.addEventListener('click',()=>{if(customerSession?.user)location.href='./rewards.html';});
 $('accountClose')?.addEventListener('click',()=>$('accountDialog')?.close());
 $('continueGuestButton')?.addEventListener('click',()=>$('accountDialog')?.close());
 $('googleSignInButton')?.addEventListener('click',signInWithGoogle);
@@ -2299,7 +2307,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=shared-promos-v6',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=virtual-card-v1',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }

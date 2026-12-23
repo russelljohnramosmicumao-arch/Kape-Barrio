@@ -132,7 +132,7 @@ function renderRewardProgress(){
 function renderRewardBrowser(){
   const items=Array.isArray(rewardsSnapshot?.eligible)?rewardsSnapshot.eligible:[];
   renderRewardTiers();
-  const selected=rewardsForSelectedTier(items);
+  const selected=rewardsForSelectedTier(items).filter(item=>!$('kbrAffordableOnly')?.checked||(Number(item.pointCost)>0&&Number(item.pointCost)<=availableRewardPoints()));
   renderRewardCategories(selected);
   renderRewardItems(selected);
 }
@@ -288,6 +288,7 @@ function renderRewardItems(items){
   const tierText=rewardTier==='all'?'All Reward Tiers':REWARD_TIERS[rewardTier].emoji+' '+REWARD_TIERS[rewardTier].label+' Rewards';
   $('rewardCategoryTitle').textContent=tierText+(rewardCategory?' · '+categoryLabel(rewardCategory):'');
   $('rewardResultsInfo').textContent=filtered.length+' drink options';
+  $('rewardEmpty').textContent=$('kbrAffordableOnly')?.checked?'No affordable drinks in this selection yet. Try another tier or turn off the filter.':'No drinks match this tier and category yet.';
   $('rewardEmpty').classList.toggle('hidden',filtered.length>0);
 
   $('rewardGrid').innerHTML=filtered.map((item,index)=>{
@@ -340,10 +341,15 @@ async function loadRewards(){
       window.location.href='./online.html#account';
       return;
     }
-    const snapshot=await rpc('kbr_customer_rewards_snapshot',{});
+    const userId=session.user.id;
+    const [snapshot,account]=await Promise.all([rpc('kbr_customer_rewards_snapshot',{}),rpc('kbr_customer_account_snapshot',{})]);
+    if(session?.user?.id!==userId)return;
     renderRewards(snapshot);
+    window.KBRVirtualCard?.render($('kbrRewardsCardHost'),account?.profile,session.user);
+    await loadPointsHistory(true);
   }catch(error){
     console.error('Rewards load failed',error);
+    $('kbrRewardsCardHost').textContent='Could not load your rewards card. Please reconnect and try again.';
     const empty=$('rewardEmpty');
     if(empty){
       empty.textContent='Could not load your rewards. Please return to Online Ordering and try again.';
@@ -354,6 +360,48 @@ async function loadRewards(){
 }
 
 
+let historyRows=[],historyLoading=false,historyComplete=false,historyOwner='';
+function historyLabel(row){
+ const kind=String(row.transaction_type||'').toLowerCase(),reason=String(row.description||'').toLowerCase();
+ if(kind==='earn')return 'Points earned';if(kind==='redeem')return 'Points redeemed';
+ if(reason.includes('cancel'))return Number(row.points)>0?'Cancellation · points refunded':'Cancellation · earned points reversed';
+ return 'Points adjustment';
+}
+function renderPointsHistory(){
+ const host=$('kbrHistoryList');host.replaceChildren();
+ if(!historyRows.length)host.textContent='No points transactions yet.';
+ for(const row of historyRows){
+  const box=document.createElement('article');box.className='kbr-history-row';
+  const left=document.createElement('div'),label=document.createElement('strong'),description=document.createElement('p'),when=document.createElement('small');
+  label.textContent=historyLabel(row);description.textContent=row.description||'No additional details recorded.';
+  const date=new Date(row.created_at);
+  when.textContent=Number.isFinite(date.getTime())?date.toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}):'Date unavailable';
+  left.append(label,description,when);
+  const pts=Number(row.points||0),amount=document.createElement('span');amount.className='kbr-history-change '+(pts>0?'kbr-history-plus':pts<0?'kbr-history-minus':'');
+  amount.textContent=(pts>0?'+':'')+pts.toLocaleString('en-PH')+' pts';box.append(left,amount);host.append(box);
+ }
+ $('kbrHistoryMore').classList.toggle('kbr-card-hidden',historyComplete);
+}
+async function loadPointsHistory(reset=false){
+ const uid=session?.user?.id;if(!uid||historyLoading)return;
+ if(historyOwner!==uid){historyOwner=uid;historyRows=[];historyComplete=false;$('kbrHistoryList').textContent='Loading your points history…';}
+ if(reset&&historyRows.length>25)return;
+ const offset=reset?0:historyRows.length;historyLoading=true;const more=$('kbrHistoryMore');more.disabled=true;
+ try{
+  const {data,error}=await authClient.from('kbr_loyalty_transactions').select('id,transaction_type,points,description,created_at').eq('user_id',uid).order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+24);
+  if(error)throw error;if(session?.user?.id!==uid)return;
+  historyRows=reset?data:[...historyRows,...data.filter(x=>!historyRows.some(y=>y.id===x.id))];
+  historyComplete=data.length<25;renderPointsHistory();
+ }catch(error){if(session?.user?.id===uid&&!historyRows.length)$('kbrHistoryList').textContent='Could not load points history. Please reconnect and retry.';console.warn('Points history unavailable',error);}
+ finally{historyLoading=false;more.disabled=false;}
+}
+$('kbrHistoryMore')?.addEventListener('click',()=>loadPointsHistory(false));
+$('kbrUsePoints')?.addEventListener('click',()=>{
+ const panel=$('kbrRedeemPanel'),button=$('kbrUsePoints'),open=panel.classList.contains('kbr-card-hidden');
+ panel.classList.toggle('kbr-card-hidden',!open);button.setAttribute('aria-expanded',String(open));
+ button.textContent=open?'Hide drinks and reward tiers':'Click here to use points for drinks';if(open)panel.scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('kbrAffordableOnly')?.addEventListener('change',()=>{rewardCategory='';renderRewardBrowser();});
 $('rewardsCartButton')?.addEventListener('click',()=>{
   window.location.href='./online.html#cart';
 });
