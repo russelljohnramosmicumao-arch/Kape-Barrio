@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#6b3f24">
   <title>KBR Rewards</title>
   <link rel="stylesheet" href="rewards.css?v=73">
-  <link rel="stylesheet" href="virtual-rewards-card.css?v=1">
+  <link rel="stylesheet" href="virtual-rewards-card.css?v=card-layout-v2">
 </head>
 <body>
   <header class="rewards-topbar rewards-app-header">
@@ -38,6 +38,7 @@
   <main class="rewards-shell">
     <div id="kbrRewardsCardHost" aria-live="polite"><p>Loading your rewards card…</p></div>
     <button id="kbrUsePoints" class="kbr-card-redeem" type="button" aria-expanded="false" aria-controls="kbrRedeemPanel">Click here to use points for drinks</button>
+    <button id="kbrShowHistory" class="kbr-card-history-toggle" type="button" aria-expanded="false" aria-controls="kbrHistoryPanel">Points History</button>
     <div id="kbrRedeemPanel" class="kbr-card-hidden">
     <section class="balance-card" aria-label="Your KBR Points progress">
       <div class="balance-main">
@@ -70,7 +71,7 @@
       <div id="rewardGrid" class="reward-grid"></div>
       <div id="rewardEmpty" class="empty-state hidden">No drinks match this tier and category yet.</div>
     </section></div>
-    <section class="kbr-points-history" aria-label="Points history">
+    <section id="kbrHistoryPanel" class="kbr-points-history kbr-card-hidden" aria-label="Points history">
       <h2>Points History</h2><p>Earned, redeemed, refunded and adjusted points.</p>
       <div id="kbrHistoryList" aria-live="polite">Loading your points history…</div>
       <button id="kbrHistoryMore" class="kbr-history-more kbr-card-hidden" type="button">Load more</button>
@@ -81,8 +82,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="virtual-rewards-card.js?v=1" defer></script>
-  <script src="rewards.js?v=virtual-card-v1" defer></script>
+  <script src="virtual-rewards-card.js?v=card-layout-v2" defer></script>
+  <script src="rewards.js?v=card-layout-v2" defer></script>
 <footer class="legal-footer rewards-legal-footer">
   <button type="button" onclick="location.href='./online.html#terms'">Terms &amp; Conditions</button>
   <span>·</span>
