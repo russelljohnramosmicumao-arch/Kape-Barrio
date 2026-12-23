@@ -28,12 +28,7 @@
         <h1>Sorry, we’re closed right now.</h1>
         <p>You can still place your order now and schedule it for when we’re open.</p>
         <button id="closedOrderLaterButton" class="primary-button" type="button">Order for Later</button>
-        <div class="closed-hours closed-hours-below-button">
-          <span><strong>Mon–Fri Pickup</strong> 11:30 AM–10:45 PM</span>
-          <span><strong>Mon–Fri Delivery</strong> 11:30 AM–10:30 PM</span>
-          <span><strong>Sat–Sun Pickup</strong> 3:30 PM–10:45 PM</span>
-          <span><strong>Sat–Sun Delivery</strong> 4:00 PM–10:30 PM</span>
-        </div>
+        <div id="closedLiveHours" class="closed-hours closed-hours-below-button" aria-live="polite">Loading current ordering hours…</div>
       </div>
 
       <div id="closedPreorderServiceStep" class="hidden">
@@ -706,7 +701,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="shop-hours-client.js?v=1" defer></script>
   <script src="fruity-promos.js?v=dec-fries-bundles-v11" defer></script>
-  <script src="online-orders.js?v=dec-fries-bundles-v3" defer></script>
+  <script src="online-orders.js?v=live-order-hours-v1" defer></script>
 
 
 
