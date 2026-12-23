@@ -1,6 +1,17 @@
 
 const SUPABASE_URL='https://wkyyuyyfauyhpivebrdg.supabase.co';
 const SUPABASE_KEY='sb_publishable_AXZtXN81wyM_W7tVZuJ-zw_ohoaj-1M';
+const KBR_GOOGLE_LINK_KEY='kbr_google_link_pending_v2';
+function googleLinkMessage(error){
+  const code=String(error?.code||'').toLowerCase(),msg=String(error?.message||'');
+  if(['identity_already_exists','identity_already_linked','email_exists','user_already_exists'].includes(code)||/already (?:linked|associated|registered|exists|in use|used)|identity.*already/i.test(msg))return 'Account already linked. This Google account is connected to a KBR account already. Please choose another Google account.';
+  if(/manual linking is disabled/i.test(msg))return 'Email linking is currently unavailable. Please contact Kape Bar-Rio.';
+  return 'Google account was not linked. Please try again.';
+}
+function rememberGoogleLink(userId){
+  try{sessionStorage.setItem(KBR_GOOGLE_LINK_KEY,JSON.stringify({userId,startedAt:Date.now()}));return true;}catch{return false;}
+}
+function clearGoogleLink(){try{sessionStorage.removeItem(KBR_GOOGLE_LINK_KEY);}catch{}}
 const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 });
@@ -51,20 +62,20 @@ function toast(message){
 let googleLinkInProgress=false;
 async function connectGoogleAccount(){
   if(!authClient||!session?.user){toast('Sign in to connect your email.');return;}
-  if(session.user.identities?.some(identity=>identity.provider==='google')){toast('Google is already connected.');return;}
+  if(session.user.identities?.some(identity=>identity.provider==='google')){toast('Account already linked.');return;}
   if(googleLinkInProgress)return;
+  if(!rememberGoogleLink(session.user.id)){toast('Please allow browser session storage to connect Google safely.');return;}
   googleLinkInProgress=true;
   try{
     const redirectTo=new URL('online.html',window.location.href).href;
-    const {error}=await authClient.auth.linkIdentity({
-      provider:'google',
-      options:{redirectTo,queryParams:{prompt:'select_account'}}
-    });
+    const {error}=await authClient.auth.linkIdentity({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
     if(error)throw error;
   }catch(error){
-    toast(/manual linking is disabled/i.test(error?.message||'')?'Email linking is currently unavailable. Please contact Kape Bar-Rio.':error?.message||'Could not connect Google. Please try again.');
+    clearGoogleLink();
+    toast(googleLinkMessage(error));
   }finally{googleLinkInProgress=false;}
 }
+
 
 const CATEGORY_ORDER=['Frappe & Smoothies','Coffee Series','Matcha Series','Milk Tea Series','Soda','Floats','Snackies','Ice Cream'];
 const REWARD_TIERS={
