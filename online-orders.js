@@ -32,6 +32,13 @@ function savedGuestCustomerOrders(){
 
 let menu=[];
 let category='Promos';
+let onlinePromoRecords=null,onlinePromoRefreshing=false;
+const CHRISTMAS_PROMO_ID='christmas-frappe-2026';
+const FRUITY_PROMO_IDS=['fruity-trio-v1','fruity-fries-three-v1','fruity-fries-two-v1'];
+const CHRISTMAS_DRINKS=['Frappe de Choco','Frappe de Taro','Matcha Frappe','Frappe Macchiato','Frappuccino','Cookies de Crema','Mekus de Berries','Mango Smoothie','Familia de Verde','Mango Strawberry Smoothie'];
+const isBundle=x=>!!x?.promoId&&([...FRUITY_PROMO_IDS,CHRISTMAS_PROMO_ID].includes(x.promoId));
+const promoOpen=id=>onlinePromoRecords?.some(p=>p.id===id&&p.kind==='builtin'&&p.orderingEnabled===true)===true;
+const christmasVisible=()=>onlinePromoRecords?.some(p=>p.id===CHRISTMAS_PROMO_ID&&p.kind==='builtin')===true;
 let cart=[];
 let selected=null;
 let selectedType='standard';
@@ -192,8 +199,33 @@ function resolveImage(item){
   return `images/${raw}`;
 }
 
+async function refreshOnlinePromos(){
+ if(onlinePromoRefreshing||document.hidden)return;
+ onlinePromoRefreshing=true;
+ try{
+  const records=await rpc('kbr_promo_live');
+  if(!Array.isArray(records))throw Error('Promo catalog unavailable');
+  const changed=JSON.stringify(records)!==JSON.stringify(onlinePromoRecords);
+  onlinePromoRecords=records;
+  if(changed){syncCartToSharedMenu();if(category==='Promos')renderMenu();}
+ }catch(error){
+  console.warn('Could not refresh promotion catalog:',error.message);
+  onlinePromoRecords=null;
+  syncCartToSharedMenu();if(category==='Promos')renderMenu();
+ }finally{onlinePromoRefreshing=false;}
+}
+function addChristmasPromoOnline(selection,size){
+ if(!promoOpen(CHRISTMAS_PROMO_ID)){toast('Christmas promo ordering is closed.');return false;}
+ size=String(size);
+ if(!['16','22'].includes(size)||selection?.items?.length!==2)return false;
+ const picks=selection.items.map(x=>x.name),label=size+' oz w/ ice cream';
+ if(picks.some(name=>!CHRISTMAS_DRINKS.includes(name)||!menu.some(p=>p.name===name&&p.category==='Frappe & Smoothies'&&!p.pricePending&&itemVariants(p).some(v=>v.type==='standard'&&v.size===label)))){toast('A selected frappe is unavailable. Refresh and try again.');return false;}
+ cart.push({key:'christmas-bundle-'+crypto.randomUUID(),promoId:CHRISTMAS_PROMO_ID,productId:'',name:'Christmas Frappe Special',category:'Promos',type:'standard',size:label,sweetness:'',flavor:'',addons:{},picks,promoSize:size,friesFlavor:'',unitPrice:size==='16'?149:199,qty:1});
+ saveCart();renderCart();toast('Christmas Frappe Special added · '+money(size==='16'?149:199));return true;
+}
 function addFruityPromoOnline(picks,offer){
  const kind=offer.kind||0,needed=kind===2?2:3;
+ if(!promoOpen(FRUITY_PROMO_IDS[kind])){toast('This promotion is no longer open.');return false;}
  if(picks.length!==needed)return false;
  for(const p of picks){
   const current=menu.find(x=>x.productId===p.productId&&x.category===p.category);
@@ -223,8 +255,10 @@ function renderMenu(){
  if(category==='Promos'){
   $('categoryTitle').textContent='🎉 Promos';
   $('emptyState').classList.add('hidden');
-  $('menuGrid').innerHTML=KBRFruityPromo.tiles({menu:()=>menu,onAdd:addFruityPromoOnline});
-  KBRFruityPromo.bind($('menuGrid'));return;
+  const grid=$('menuGrid'),ids=FRUITY_PROMO_IDS.filter(promoOpen);
+  grid.innerHTML=onlinePromoRecords===null?'<div class="empty-state" style="grid-column:1/-1">Checking current promotions…</div>':ids.length?KBRFruityPromo.tiles({menu:()=>menu,onAdd:addFruityPromoOnline,enabledIds:ids}):christmasVisible()?'':'<div class="empty-state" style="grid-column:1/-1">No promotions available right now.</div>';
+  KBRSeasonalPromos.mount(grid,{menu:()=>menu,visible:christmasVisible(),orderingEnabled:()=>promoOpen(CHRISTMAS_PROMO_ID),onAdd:addChristmasPromoOnline});
+  KBRFruityPromo.bind(grid);return;
  }
  const indexed=menu.map((item,index)=>({item,index}));
   const filtered=indexed
@@ -498,30 +532,30 @@ function renderCart(){
   $('cartItems').innerHTML=cart.map((item,i)=>`
     <div class="cart-line">
       <div>
-        <h4>${esc(item.name)}</h4>${item.unavailableSize?'<p style="color:#ad3030;font-weight:800">This size is unavailable. Please remove it and choose another size.</p>':''}
-        <p>${item.promoId&&item.promoId.startsWith('fruity-')?esc((item.picks||[]).join(' + ')+(item.friesFlavor?' + Barkada Fries ('+item.friesFlavor+')':''))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
+        <h4>${esc(item.name)}</h4>${item.unavailableSize?'<p style="color:#ad3030;font-weight:800">This item or promotion is unavailable. Please remove it and choose another.</p>':''}
+        <p>${isBundle(item)?esc((item.picks||[]).join(' + ')+(item.friesFlavor?' + Barkada Fries ('+item.friesFlavor+')':''))+' · ':''}${esc(item.type==='premium'?'Premium · ':'')}${esc(item.size)}${item.sweetness?` · ${esc(item.sweetness)}`:''}${item.flavor?` · ${esc(item.flavor)}`:''}${customerAddonLabel(item.addons)?' · '+customerAddonLabel(item.addons):''}</p>
         <p>${item.paidByPoints
           ? `${Number(item.rewardPointsCost||0).toLocaleString('en-PH')} pts · Paid by Points`
           : `${money(item.unitPrice)} each`}</p>
       </div>
       <div class="qty-inline">
         <button type="button" data-minus="${i}">−</button>
-        <strong>${item.promoId&&item.promoId.startsWith('fruity-')?'Bundle':item.qty}</strong>
-        ${item.promoId&&item.promoId.startsWith('fruity-')?'':`<button type="button" data-plus="${i}">+</button>`}
+        <strong>${isBundle(item)?'Bundle':item.qty}</strong>
+        ${isBundle(item)?'':`<button type="button" data-plus="${i}">+</button>`}
       </div>
     </div>
   `).join('');
 
   $('cartItems').querySelectorAll('[data-minus]').forEach(btn=>btn.addEventListener('click',()=>{
     const i=Number(btn.dataset.minus);
-    if(cart[i]?.promoId&&cart[i].promoId.startsWith('fruity-'))cart.splice(i,1);
+    if(isBundle(cart[i]))cart.splice(i,1);
     else {cart[i].qty--;if(cart[i].qty<=0)cart.splice(i,1);}
     saveCart();renderCart();
   }));
 
   $('cartItems').querySelectorAll('[data-plus]').forEach(btn=>btn.addEventListener('click',()=>{
     const i=Number(btn.dataset.plus);
-    if(cart[i]?.promoId&&cart[i].promoId.startsWith('fruity-')){toast('Add another full combo from Promos.');return;}
+    if(isBundle(cart[i])){toast('Add another full combo from Promos.');return;}
     cart[i].qty=Math.min(20,cart[i].qty+1);
     saveCart();renderCart();
   }));
@@ -1188,6 +1222,7 @@ async function tryClaimPendingGuestOrder(){
 }
 
 async function placeOrder(){
+  if(cart.some(x=>isBundle(x)&&!promoOpen(x.promoId))){toast('A promotion is no longer open. Please remove it from the cart.');return;}
   if(cart.some(x=>x.unavailableSize)){toast('Your cart contains a size that is no longer available. Please remove it before ordering.');return;}
   const service=document.querySelector('input[name="serviceType"]:checked')?.value||'pickup';
   if(!shopRules?.settings||!shopRules.serviceEnabled(service))return toast('This ordering channel is temporarily unavailable.');
@@ -1245,7 +1280,7 @@ async function placeOrder(){
       p_notes:notes,
       p_requested_pickup_at:requested,
       p_redeem_points:selectedRedeemPoints,
-      p_items:cart.map(x=>x.promoId&&x.promoId.startsWith('fruity-')
+      p_items:cart.map(x=>isBundle(x)
         ? {promoId:x.promoId,size:x.promoSize,picks:x.picks,friesFlavor:x.friesFlavor,qty:1}
         : ({
         productId:x.productId,
@@ -1270,8 +1305,8 @@ async function placeOrder(){
     const result=await rpc('kbr_submit_online_order_once',{p_request_id:requestId,...requestPayload});
     sessionStorage.removeItem('kbr_online_pending_submission_v1');
 
-    const sentItems=cart.flatMap(x=>x.promoId&&x.promoId.startsWith('fruity-')
-      ? [...(x.picks||[]).map(n=>({name:n,qty:1,size:x.size,sweetness:'Normal',flavor:''})),
+    const sentItems=cart.flatMap(x=>isBundle(x)
+      ? [...(x.picks||[]).map(n=>({name:n,qty:1,size:x.promoSize+' oz w/ ice cream',sweetness:'Normal',flavor:''})),
          ...(x.friesFlavor?[{name:'Fries',qty:1,size:'Barkada',flavor:x.friesFlavor}]:[])]
       : [{name:x.name,qty:x.qty,size:x.size,sweetness:x.sweetness,flavor:x.flavor}]);
     cart=[];
@@ -1831,6 +1866,14 @@ function currentRewardTier(price,item,size){
 function syncCartToSharedMenu(){
   let changed=false;
   for(const entry of cart){
+    if(entry.promoId===CHRISTMAS_PROMO_ID){
+      const size=String(entry.promoSize||''),label=size+' oz w/ ice cream';
+      const valid=promoOpen(CHRISTMAS_PROMO_ID)&&['16','22'].includes(size)&&Array.isArray(entry.picks)&&entry.picks.length===2&&entry.picks.every(n=>CHRISTMAS_DRINKS.includes(n)&&menu.some(p=>p.name===n&&p.category==='Frappe & Smoothies'&&!p.pricePending&&itemVariants(p).some(v=>v.type==='standard'&&v.size===label)));
+      if(!!entry.unavailableSize===valid){entry.unavailableSize=!valid;changed=true;}
+      const price=size==='16'?149:199;
+      if(valid&&entry.unitPrice!==price){entry.unitPrice=price;changed=true;}
+      continue;
+    }
     if(entry.promoId&&entry.promoId.startsWith('fruity-')){
       let price=entry.promoSize==='16'?257:entry.promoSize==='22'?297:null;
       if(entry.promoId==='fruity-fries-three-v1'&&price!==null)price+=140;
@@ -1847,7 +1890,7 @@ function syncCartToSharedMenu(){
       const size=String(entry.promoSize||'')+' oz w/ ice cream';
       const wanted=entry.promoId==='fruity-fries-two-v1'?2:3;
       const fries=menu.find(i=>i.name==='Fries'&&i.category==='Snackies');
-      const valid=price!==null&&Array.isArray(entry.picks)&&entry.picks.length===wanted
+      const valid=promoOpen(entry.promoId)&&price!==null&&Array.isArray(entry.picks)&&entry.picks.length===wanted
         &&(entry.promoId==='fruity-trio-v1'||(fries&&itemVariants(fries).some(v=>v.type==='standard'&&v.size==='Barkada')&&
           ['Plain','Cheese','Sour Cream'].includes(entry.friesFlavor)&&!(fries.flavorUnavailable||[]).includes(entry.friesFlavor)))
         &&entry.picks.every(n=>{
@@ -1882,6 +1925,7 @@ async function loadMenu(){
   try{
     const snapshot=await rpc('kbr_online_menu_snapshot');
     menu=Array.isArray(snapshot?.items)?snapshot.items:[];
+    await refreshOnlinePromos();
     syncCartToSharedMenu();
     // An already-open item dialog must also reflect newly hidden sizes.
     if(selected&&$('itemDialog')?.open){
@@ -2239,6 +2283,8 @@ document.addEventListener('visibilitychange',()=>{
   else resumeCustomerApp();
 });
 window.addEventListener('focus',resumeCustomerApp);
+window.addEventListener('focus',refreshOnlinePromos);
+setInterval(()=>{if(!document.hidden)refreshOnlinePromos();},15000);
 window.addEventListener('focus',loadPaymentMethods);
 setInterval(()=>{if(!document.hidden)loadPaymentMethods();},60000);
 
@@ -2253,7 +2299,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=compact-months-v5',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=shared-promos-v6',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }

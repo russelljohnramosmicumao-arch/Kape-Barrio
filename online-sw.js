@@ -1,13 +1,14 @@
 
-const CACHE='kbr-online-compact-months-v119';
+const CACHE='kbr-online-shared-promos-v120';
 const ASSETS=[
   './online.html',
-  './fruity-promos.js?v=dec-fries-bundles-v11',
+  './fruity-promos.js?v=managed-promo-v12',
   './images/fruity-trio-promo.svg?v=3',
   './images/fruity-3-fries-hero.svg?v=1',
   './images/fruity-2-fries-hero.svg?v=1',
   './online-orders.css?v=compact-months-v5',
-  './online-orders.js?v=compact-months-v5',
+  './online-orders.js?v=shared-promos-v6',
+  './seasonal-promos.js?v=christmas-mango-image-v5', './images/christmas-frappe-promo-tile.png', './images/mango-strawberry-smoothie-v2.png',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
 ];

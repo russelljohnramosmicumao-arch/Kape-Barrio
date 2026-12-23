@@ -1,4 +1,4 @@
-const CACHE="kbr-cart-remove-combo-v204";
+const CACHE="kbr-shared-promo-sync-v205";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
@@ -49,7 +49,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith(imageResponse(e.request));return;
  }
  // Load payment UI logic from the network first; an installed PWA must not stay on an older Pay Later renderer.
- const critical=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/app-sync-v135.js')||u.pathname.endsWith('/pay-later.js')||u.pathname.endsWith('/fruity-promos.js')||u.pathname.endsWith('/seasonal-promos.js')||u.pathname.endsWith('/sw.js');
+ const critical=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/app-sync-v135.js')||u.pathname.endsWith('/pay-later.js')||u.pathname.endsWith('/fruity-promos.js')||u.pathname.endsWith('/seasonal-promos.js')||u.pathname.endsWith('/online-orders.js')||u.pathname.endsWith('/online-sw.js')||u.pathname.endsWith('/sw.js');
  if(critical){
   e.respondWith(caches.open(CACHE).then(async c=>{
    try{
