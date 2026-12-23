@@ -1432,3 +1432,16 @@ button{cursor:pointer}
 @media(max-width:600px){.category-bar{gap:4px;padding:8px 0 6px}.category-bar .category-button{font-size:10px;padding:5px 7px;min-height:44px;border-radius:10px}}
 
 .kbr-product-photo{position:relative;overflow:hidden}.kbr-product-photo img{display:block;width:100%}.kbr-unavailable-ribbon{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);background:#a52c27e8;color:white;text-align:center;padding:8px 2px;font-size:clamp(10px,2.6vw,15px);font-weight:900;pointer-events:none}.menu-unavailable img{opacity:.6}
+
+/* Compact three-column weekly and special-date hours on the welcome screen. */
+.closed-preorder-card{width:min(530px,100%)}
+.closed-hours-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:clamp(.70rem,2.6vw,.82rem);line-height:1.35;text-align:left}
+.closed-hours-table caption{font-size:.95rem;font-weight:800;text-align:center;margin:0 0 8px}
+.closed-hours-table th,.closed-hours-table td{padding:6px 5px;vertical-align:middle;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.closed-hours-table thead th{color:var(--brown);font-weight:800;background:#f8f0e8}
+.closed-hours-table thead th:first-child{width:27%}
+.closed-hours-table thead th:not(:first-child){width:36.5%;text-align:center}
+.closed-hours-table tbody th{font-weight:700}
+.closed-hours-table td{text-align:center;font-variant-numeric:tabular-nums}
+.closed-hours-table tbody tr:last-child>*{border-bottom:0}
+@media(max-width:390px){.closed-preorder-card{padding:20px 12px}.closed-hours{padding:8px 5px}.closed-hours-table th,.closed-hours-table td{padding:5px 3px}}
