@@ -323,6 +323,21 @@ window.KBRBaristaDrinks={available:()=>claimDay===shopDay()&&claimedNames!==null
   catch(e){ui.screen('Payment waiting to sync',e.message+' Retry this saved payment; do not record it again.',[['Retry saved payment',()=>retryUpdate()]]);}
   finally{busy=false;}
  };
+ // Employee Pay Later has an approval PIN. Never write that PIN into the offline queue/localStorage.
+ window.saveEmployeePayLater=async(args)=>{
+  if(!ready||busy||polling||cloud.read(queueKey)||cloud.read(draftKey)){showActionToast('Connecting or saving… please try again.');return;}
+  busy=true;
+  try{
+   ui.screen('Saving employee Pay Later…','Verifying approval and linking this order to Cash Advance.');
+   const row=await cloud.rpc('kbr_arrange_employee_pay_later',args);
+   if(row?.error){ui.screen('Employee Pay Later not approved',row.error,[['Review payment',()=>ui.close()]]);return;}
+   if(row?.conflict){await loadOrders();display();ui.screen('Order changed','The latest shared order is loaded. Review it before retrying.',[['Review order',()=>ui.close()]]);return;}
+   if(!row?.id)throw Error('Payment confirmation not available.');
+   applyRow(row);await refreshBaristaClaims();selectedBaristaPayment='';display();ui.close();
+   if(window.KBRDeferred)await KBRDeferred.refresh();cloud.status('Connected · employee Pay Later linked');
+  }catch(e){try{await loadOrders();display();if(window.KBRDeferred)await KBRDeferred.refresh();}catch{}ui.screen('Employee Pay Later not confirmed',e.message+' Review the latest order and Pay Later before entering the approval again.',[['Review order',()=>ui.close()]]);}
+  finally{busy=false;args.p_pin='';}
+ };
  window.cancelCompletedTransaction=id=>{
   if(!ready||busy||polling||cloud.read(queueKey)||cloud.read(draftKey)){showActionToast('Connecting or saving… please try again.');return;}
   const row=remote.get(id);if(!row||row.status!=='completed')return;

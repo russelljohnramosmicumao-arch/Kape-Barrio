@@ -1,11 +1,11 @@
-const CACHE="kbr-history-customers-v208";
+const CACHE="kbr-employee-ca-settlement-v209";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
  "./","./index.html","./manifest.json","./icons/icon-192.png",
  "./sync-config.js","./sync-core.js?v=usage-reads-v1",
  "./sync-ui.js","./menu-store.js?v=flavor-stock-v2","./menu-defaults.js",
- "./app-sync-v135.js?v=customer-payment-v177","./rewards-scanner.js?v=10-history-customers",
+ "./app-sync-v135.js?v=employee-ca-payment-v178","./rewards-scanner.js?v=10-history-customers",
  "./page-tools.js","./page-tools.css"
 ];
 const OPTIONAL_ASSETS=[
@@ -13,8 +13,8 @@ const OPTIONAL_ASSETS=[
  "./shifts.js?v=pin-7digit-v175","./sync.css?v=turnover-v3","./receipt-lines.js",
  "./images/mango-strawberry-smoothie-v2.png","./images/mango-strawberry-smoothie.png",
  "./icons/icon-512.png","./manager-access.js","./worker-clock.js",
- "./app-links.js","./comp-payments.js?v=payment-labels-v3","./manager.html","./menu.js",
- "./pay-later.js?v=unpaid-only-ledger-v7","./reset-password.html","./reset-password.js",
+ "./app-links.js","./comp-payments.js?v=ca-settlement-v4","./manager.html","./menu.js",
+ "./pay-later.js?v=employee-ca-settlement-v8","./reset-password.html","./reset-password.js",
  "./shifts.js","./sync-login.html","./sync.css","./menu-store.js?v=flavor-stock-v2",
  "./online.html","./rewards.html"
 ];
