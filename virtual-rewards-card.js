@@ -7,7 +7,38 @@
   if(typeof w.QRCode==='function'){try{new w.QRCode(target,{text:'KBR-CUSTOMER:'+user.id.toLowerCase(),width:size,height:size,colorDark:'#1d1713',colorLight:'#ffffff',correctLevel:w.QRCode.CorrectLevel.M});return;}catch{}}
   target.textContent='QR unavailable';
  }
- function render(host,profile,user,loadStamps){
+ function render(host,profile,user,loadStamps,connectEmail){
+  if(!host)return;
+  if(user?.id&&host.dataset.cardOwner===user.id&&host.querySelector('.kbr-card-qr-dialog[open]'))return;
+  host.replaceChildren();host.dataset.cardOwner=user?.id||'';
+  if(!user?.id){host.textContent='Sign in to view your rewards card.';return;}
+  const loading=make('p','kbr-card-status','Checking card access…');host.append(loading);
+  const isCurrent=()=>host.contains(loading)&&host.dataset.cardOwner===user.id;
+  const failed=()=>{if(isCurrent())loading.textContent='Unable to check card access. Please reopen your card to try again.';};
+  if(typeof loadStamps!=='function'){failed();return;}
+  Promise.resolve().then(loadStamps).then(snapshot=>{
+   if(!isCurrent())return;
+   if(snapshot?.mode==='email_required'){
+    const locked=make('section','kbr-virtual-card kbr-card-locked');
+    locked.append(make('div','kbr-card-brand','KAPE’ BAR-RIO'),make('h2','kbr-card-title','My KBR Rewards Card'));
+    const preview=make('div','kbr-stamp-grid kbr-locked-preview');preview.setAttribute('aria-hidden','true');
+    for(let i=1;i<=10;i++){
+     const slot=make('div','kbr-stamp-slot'+(i===10?' kbr-stamp-gift':''));
+     slot.append(make('span','kbr-stamp-symbol',i===10?'🎁':'🥤'),make('span','kbr-stamp-index',i===10?'FREE':String(i)));preview.append(slot);
+    }
+    const area=make('div','kbr-locked-area'),overlay=make('div','kbr-locked-overlay');
+    overlay.append(make('strong','','Connect your email to start collecting stamps'));
+    const button=make('button','kbr-connect-email','Connect Email');button.type='button';
+    button.onclick=()=>{if(typeof connectEmail==='function')connectEmail();else location.href='./online.html#account';};
+    overlay.append(button,make('small','','Connect your Google account to unlock your card.'));
+    area.append(preview,overlay);locked.append(area);
+    host.replaceChildren(locked);return;
+   }
+   if(!['closed','test','live'].includes(snapshot?.mode)){failed();return;}
+   renderUnlocked(host,profile,user,snapshot);
+  }).catch(failed);
+ }
+ function renderUnlocked(host,profile,user,snapshot){
   if(!host)return;
   if(user?.id&&host.dataset.cardOwner===user.id&&host.querySelector('.kbr-card-qr-dialog[open]'))return;
   host.replaceChildren();host.dataset.cardOwner=user?.id||'';
@@ -56,8 +87,7 @@
    const prefix=s.mode==='test'?'Stamp collection starts on January 1, 2027. Your private test mode is active. Test stamps reset at launch. ':'';
    status.textContent=prefix+visible+'/9 stamps collected'+(full?' · '+full+' completed card'+(full===1?'':'s')+' (free-drink redemption pending)':'')+'.';
   };
-  if(typeof loadStamps==='function')Promise.resolve().then(loadStamps).then(update).catch(()=>update(null));
-  else status.textContent='Stamp collection starts on January 1, 2027.';
+  update(snapshot);
   const terms=make('footer','kbr-card-terms');terms.append(make('strong','','9 paid drinks, 10th drink is free.'),make('span','','Card expires in 6 months.'));card.append(terms,qrDialog);
   host.append(card);
  }
