@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="online-orders.css?v=hours-table-v3">
+  <link rel="stylesheet" href="online-orders.css?v=closed-account-v4">
 <style id="kbr-mobile-payments-style">
 .payment-buttons{flex-wrap:wrap}\n.payment-buttons .mobile-payment-options{display:flex;flex-wrap:wrap;gap:9px;grid-column:1/-1;width:100%}
 .payment-buttons .mobile-payment-options.hidden{display:none}
@@ -23,6 +23,12 @@
   <div id="closedPreorderGate" class="closed-preorder-gate hidden">
     <div class="closed-preorder-card">
       <div id="closedPreorderIntro">
+        <div class="closed-account-actions" aria-label="Your KBR account">
+          <button id="closedSignInButton" class="closed-account-button" type="button">Sign In</button>
+          <button id="closedRegisterButton" class="closed-account-button" type="button">Register</button>
+          <button id="closedMyAccountButton" class="closed-account-button hidden" type="button">My Account</button>
+          <button id="closedRewardsButton" class="closed-account-button closed-rewards-button hidden" type="button">Redeem Points</button>
+        </div>
         <div class="closed-shop-icon">☕</div>
         <div class="eyebrow">Kape Bar-Rio</div>
         <h1>Sorry, we’re closed right now.</h1>
@@ -701,7 +707,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="shop-hours-client.js?v=1" defer></script>
   <script src="fruity-promos.js?v=dec-fries-bundles-v11" defer></script>
-  <script src="online-orders.js?v=hours-table-v3" defer></script>
+  <script src="online-orders.js?v=closed-account-v4" defer></script>
 
 
 
