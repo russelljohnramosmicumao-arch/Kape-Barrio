@@ -281,10 +281,33 @@
       console.warn('Could not load linked customer names',error?.message||error);
     }finally{loadingNames=false;}
   }
+  const historyNames=new Map(),historyFetchedAt=new Map();
+  let historyLoading=false;
+  function getHistoryName(id){return historyNames.get(String(id||'').toLowerCase())||'';}
+  async function refreshHistoryNames(orderIds){
+    if(historyLoading||!window.KBRCloud?.rpc)return;
+    const now=Date.now(),ids=[...new Set((orderIds||[]).map(id=>String(id||'').toLowerCase()).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)))].filter(id=>now-(historyFetchedAt.get(id)||0)>90000);
+    if(!ids.length)return;
+    historyLoading=true;
+    try{
+      for(let i=0;i<ids.length;i+=100){
+        const batch=ids.slice(i,i+100);
+        batch.forEach(id=>historyFetchedAt.set(id,now));
+        const rows=await window.KBRCloud.rpc('kbr_history_linked_order_customers',{p_order_ids:batch});
+        if(Array.isArray(rows)){
+          batch.forEach(id=>historyNames.delete(id));
+          for(const r of rows)if(r.orderId&&r.customerName)historyNames.set(String(r.orderId).toLowerCase(),String(r.customerName));
+        }
+      }
+    }catch(error){console.warn('Could not load history customer names',error?.message||error);}
+    finally{historyLoading=false;if(typeof window.renderHistory==='function')window.renderHistory();}
+  }
   window.KBRRewardOrderNames={
     get:getLinkedName,
     note:noteLinkedName,
-    refresh:refreshLinkedNames
+    refresh:refreshLinkedNames,
+    getHistory:getHistoryName,
+    refreshHistory:refreshHistoryNames
   };
   window.KBRRewardsScanner={openForOrder,close,remind:openForOrder};
 })();
