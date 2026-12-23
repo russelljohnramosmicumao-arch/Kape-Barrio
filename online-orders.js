@@ -721,12 +721,60 @@ function updateCheckoutTotals(){
 }
 
 
+function renderClosedHours(){
+ const host=$('closedLiveHours')||document.querySelector('.closed-hours-below-button');
+ const cfg=shopRules?.settings;
+ if(!host)return;
+ host.replaceChildren();
+ if(!cfg){host.textContent='Current hours are unavailable. Please refresh.';return;}
+ const dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const minutes=v=>{const a=String(v||'').split(':').map(Number);return a.length===2?a[0]*60+a[1]:NaN;};
+ const fmt=m=>{const h=Math.floor(m/60);return (h%12||12)+':'+String(m%60).padStart(2,'0')+(h>=12?' PM':' AM');};
+ const span=(label,value)=>{const row=document.createElement('span'),strong=document.createElement('strong');strong.textContent=label;row.append(strong,document.createTextNode(' '+value));host.append(row);};
+ const serviceHours=(d,service,day)=>{
+   if(d.closed)return 'Closed';
+   const offset=service==='pickup'?cfg.pickup_start_offset_minutes:(day>=6?cfg.weekend_delivery_start_offset_minutes:cfg.delivery_start_offset_minutes);
+   const start=minutes(d.open)+Number(offset),end=minutes(d.close)-Number(cfg[service+'_cutoff_minutes']);
+   return Number.isFinite(start)&&Number.isFinite(end)&&start>=0&&start<=end&&end<1440?fmt(start)+'–'+fmt(end):'Unavailable';
+ };
+ const schedule=(cfg.schedule||[]).slice().sort((a,b)=>a.day-b.day);
+ const services=['pickup','delivery'].filter(service=>cfg.online_enabled&&cfg[service+'_enabled']);
+ const scheduled=cfg.advance_enabled&&services.length>0;
+ if(scheduled){
+   for(const service of services){
+     let group=null;
+     const label=service==='pickup'?'Pickup':'Delivery';
+     const flush=()=>{if(group)span(dayNames[group.start-1]+(group.end!==group.start?'–'+dayNames[group.end-1]:'')+' '+label,group.value);};
+     for(const d of schedule){
+       const value=serviceHours(d,service,Number(d.day));
+       if(group&&group.value===value&&group.end+1===Number(d.day))group.end=Number(d.day);
+       else{flush();group={start:Number(d.day),end:Number(d.day),value};}
+     }
+     flush();
+   }
+ }else{
+   for(const d of schedule){
+     const start=minutes(d.open),end=minutes(d.close);
+     span(dayNames[Number(d.day)-1],d.closed?'Closed':Number.isFinite(start)&&Number.isFinite(end)?fmt(start)+'–'+fmt(end):'Unavailable');
+   }
+ }
+ const today=manilaPseudoDate(),limit=new Date(today);limit.setUTCDate(limit.getUTCDate()+Number(cfg.advance_days||7));
+ for(const d of (cfg.special_dates||[]).slice().sort((a,b)=>a.date.localeCompare(b.date))){
+   if(d.date<localDateString(today)||d.date>localDateString(limit))continue;
+   const date=new Date(d.date+'T00:00:00Z'),day=(date.getUTCDay()+6)%7+1;
+   const label=date.toLocaleDateString('en-PH',{timeZone:'UTC',month:'short',day:'numeric'});
+   if(d.closed)span(label+' · Special hours','Closed');
+   else if(scheduled){for(const service of services)span(label+' '+(service==='pickup'?'Pickup':'Delivery'),serviceHours(d,service,day));}
+   else span(label+' · Special hours',fmt(minutes(d.open))+'–'+fmt(minutes(d.close)));
+ }
+}
+
 function refreshServiceAvailability(){
   const settings=shopRules?.settings;
   if(!settings)return;
   const available={
-    pickup:!!settings.online_enabled&&!!settings.pickup_enabled,
-    delivery:!!settings.online_enabled&&!!settings.delivery_enabled
+    pickup:shopRules.serviceEnabled('pickup'),
+    delivery:shopRules.serviceEnabled('delivery')
   };
   const notice=$('serviceAvailabilityNotice');
   if(notice){
@@ -921,33 +969,14 @@ function scheduledValueIsValid(value,service){
   const now=manilaPseudoDate();
 
   if(selected.getTime()<now.getTime()+Number(shopRules?.settings?.advance_notice_minutes??30)*60000){
-    return {ok:false,message:'Please choose a time at least 30 minutes from now.'};
+    return {ok:false,message:'Please choose a time at least '+Number(shopRules?.settings?.advance_notice_minutes??30)+' minutes from now.'};
   }
   if(selected.getTime()>now.getTime()+Number(shopRules?.settings?.advance_days||7)*24*60*60000){
-    return {ok:false,message:'You can schedule up to 7 days ahead.'};
+    return {ok:false,message:'You can schedule up to '+Number(shopRules?.settings?.advance_days||7)+' days ahead.'};
   }
 
   const policy=shopRules?.validateScheduled(selected,service);
   if(!policy?.ok)return {ok:false,message:policy?.message||'No available order times.'};
-  const earliest=earliestHourMinute(selected,service);
-  const latest=latestHourMinute(service,selected);
-  const mins=selected.getUTCHours()*60+selected.getUTCMinutes();
-  const earliestMins=earliest.hour*60+earliest.minute;
-  const latestMins=latest.hour*60+latest.minute;
-
-  if(mins<earliestMins||mins>latestMins){
-    const weekend=selected.getUTCDay()===0||selected.getUTCDay()===6;
-    const earliestLabel=weekend
-      ? (service==='delivery'?'4:00 PM':'3:30 PM')
-      : '11:30 AM';
-    return {
-      ok:false,
-      message:service==='delivery'
-        ? `Please choose a delivery time between ${earliestLabel} and 10:30 PM.`
-        : `Please choose a pickup time between ${earliestLabel} and 10:45 PM.`
-    };
-  }
-
   return {ok:true,iso:`${value}:00+08:00`};
 }
 
@@ -1032,19 +1061,19 @@ function populateClosedPreorderTimes(){
   if(!m)return;
 
   const date=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],0,0));
-  const earliest=earliestHourMinute(date,closedPreorderService);
-  const latest=latestHourMinute(closedPreorderService,date);
+  const win=shopRules?.timeWindow(date,closedPreorderService);
   const now=manilaPseudoDate();
-  const sameDay=localDateString(date)===localDateString(now);
+  const earliestAllowed=now.getTime()+Number(shopRules?.settings?.advance_notice_minutes??30)*60000;
+  const latestAllowed=now.getTime()+Number(shopRules?.settings?.advance_days||7)*86400000;
 
   const options=[];
-  for(let mins=earliest.hour*60+earliest.minute; mins<=latest.hour*60+latest.minute; mins+=15){
+  for(let mins=win?.earliest??1; win&&mins<=win.latest; mins+=15){
     const hour=Math.floor(mins/60);
     const minute=mins%60;
     const slot=new Date(date);
     slot.setUTCHours(hour,minute,0,0);
 
-    if(sameDay&&slot.getTime()<now.getTime()+30*60000)continue;
+    if(slot.getTime()<earliestAllowed||slot.getTime()>latestAllowed)continue;
 
     const h12=hour%12||12;
     const ampm=hour<12?'AM':'PM';
@@ -1056,8 +1085,7 @@ function populateClosedPreorderTimes(){
     ? options.join('')
     : '<option value="">No remaining times for this date</option>';
 
-  const weekend=date.getUTCDay()===0||date.getUTCDay()===6;
-  const win=shopRules?.timeWindow(date,closedPreorderService);
+  if($('closedPreorderContinue'))$('closedPreorderContinue').disabled=!options.length;
   const fmt=mins=>{const h=Math.floor(mins/60);return (h%12||12)+':'+String(mins%60).padStart(2,'0')+(h>=12?' PM':' AM')};
   $('closedPreorderTimeHelp').textContent=win?
     'Available '+closedPreorderService+' times: '+fmt(win.earliest)+'–'+fmt(win.latest):
@@ -1863,6 +1891,7 @@ async function loadMenu(){
     const tabs=categories();
     if(!tabs.includes(category))category=tabs[0]||'Frappe & Smoothies';
     shopRules?.set(snapshot?.shopSettings);
+    renderClosedHours();
     refreshServiceAvailability();
     operationalShiftOpen=!!snapshot?.shopOpen;
     const currentService=document.querySelector('input[name="serviceType"]:checked')?.value||'pickup';
@@ -1873,16 +1902,22 @@ async function loadMenu(){
       $('shopStatus').className=paused?'shop-status closed':'shop-status hidden';
     }
 
+    const anyService=['pickup','delivery'].some(service=>shopRules?.serviceEnabled(service));
+    const preorder=!!shopRules?.settings?.advance_enabled&&anyService;
+    const intro=$('closedPreorderIntro');
+    const heading=intro?.querySelector('h1'),note=intro?.querySelector('p');
+    if(heading)heading.textContent=anyService?'Sorry, we’re closed right now.':'Online ordering is temporarily unavailable.';
+    if(note)note.textContent=preorder?'You can schedule an order for a future open period.':'Online ordering is not accepting new orders right now.';
+    if($('closedOrderLaterButton')){$('closedOrderLaterButton').disabled=!preorder;$('closedOrderLaterButton').hidden=!preorder;}
     if(currentShopOpen){
       closedPreorderConfigured=false;
       $('closedPreorderGate')?.classList.add('hidden');
-    }else if(!closedPreorderConfigured){
-      $('closedPreorderGate')?.classList.remove('hidden');
-      closedPreorderShow('intro');
-      const preorder=!!shopRules?.settings?.advance_enabled&&!!shopRules?.settings?.online_enabled&&shopRules?.mode()!=='closed';
-      const note=$('closedPreorderIntro')?.querySelector('p');
-      if(note)note.textContent=preorder?'You can schedule an order for a future open period.':'Online ordering is not accepting new orders right now.';
-      if($('closedOrderLaterButton'))$('closedOrderLaterButton').disabled=!preorder;
+    }else if(!closedPreorderConfigured||!preorder||!shopRules?.serviceEnabled(lockedServiceType||closedPreorderService)){
+      const gate=$('closedPreorderGate');
+      const wasHidden=gate?.classList.contains('hidden');
+      gate?.classList.remove('hidden');
+      if(wasHidden||!preorder||!shopRules?.serviceEnabled(closedPreorderService))closedPreorderShow('intro');
+      else if(!$('closedPreorderTimeStep')?.classList.contains('hidden'))populateClosedPreorderTimes();
     }
 
     updateTimingFields();
@@ -2193,7 +2228,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=104-install',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=live-order-hours-v1',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }
