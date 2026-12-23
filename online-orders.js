@@ -728,55 +728,51 @@ function renderClosedHours(){
  host.replaceChildren();
  if(!cfg){host.textContent='Current hours are unavailable. Please refresh.';return;}
  const dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
- const minutes=v=>{const a=String(v||'').split(':').map(Number);return a.length===2?a[0]*60+a[1]:NaN;};
+ const minutes=v=>{const a=String(v||'').split(':').map(Number);return a.length===2&&Number.isFinite(a[0])&&Number.isFinite(a[1])?a[0]*60+a[1]:NaN;};
  const fmt=m=>{const h=Math.floor(m/60);return (h%12||12)+':'+String(m%60).padStart(2,'0')+(h>=12?' PM':' AM');};
- const span=(label,value)=>{const row=document.createElement('span'),strong=document.createElement('strong');strong.textContent=label;row.append(strong,document.createTextNode(' '+value));host.append(row);};
  const serviceHours=(d,service,day)=>{
    if(d.closed)return 'Closed';
-   const offset=service==='pickup'?cfg.pickup_start_offset_minutes:(day>=6?cfg.weekend_delivery_start_offset_minutes:cfg.delivery_start_offset_minutes);
-   const start=minutes(d.open)+Number(offset),end=minutes(d.close)-Number(cfg[service+'_cutoff_minutes']);
-   return Number.isFinite(start)&&Number.isFinite(end)&&start>=0&&start<=end&&end<1440?fmt(start)+'–'+fmt(end):'Unavailable';
+   if(!cfg.online_enabled||!cfg[service+'_enabled'])return 'Unavailable';
+   const offset=cfg.advance_enabled?(service==='pickup'?cfg.pickup_start_offset_minutes:(day>=6?cfg.weekend_delivery_start_offset_minutes:cfg.delivery_start_offset_minutes)):0;
+   const cutoff=cfg.advance_enabled?Number(cfg[service+'_cutoff_minutes']):0;
+   const start=minutes(d.open)+Number(offset),end=minutes(d.close)-cutoff;
+   return Number.isFinite(start)&&Number.isFinite(end)&&start>=0&&start<=end&&end<1440?fmt(start)+' – '+fmt(end):'Unavailable';
  };
- const schedule=(cfg.schedule||[]).slice().sort((a,b)=>a.day-b.day);
- const services=['pickup','delivery'].filter(service=>cfg.online_enabled&&cfg[service+'_enabled']);
- const scheduled=cfg.advance_enabled&&services.length>0;
  const today=manilaPseudoDate(),todayKey=localDateString(today);
  const special=(cfg.special_dates||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
  const todaySpecial=special.find(d=>d.date===todayKey);
+ const table=document.createElement('table');table.className='closed-hours-table';
+ const caption=document.createElement('caption');caption.textContent=todaySpecial?'Special opening hours':'Regular opening hours';table.append(caption);
+ const head=document.createElement('thead'),header=document.createElement('tr');
+ for(const title of [todaySpecial?'Date':'Day','Pickup','Delivery']){const th=document.createElement('th');th.scope='col';th.textContent=title;header.append(th);}
+ head.append(header);table.append(head);
+ const body=document.createElement('tbody');table.append(body);
+ const row=(label,pickup,delivery)=>{
+   const tr=document.createElement('tr'),th=document.createElement('th');th.scope='row';th.textContent=label;tr.append(th);
+   for(const value of [pickup,delivery]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+   body.append(tr);
+ };
  if(todaySpecial){
-   // Only the active block of consecutive special dates replaces the recurring schedule.
-   // Use the Manila calendar; no stale holidays carry over to ordinary days.
-   const heading=document.createElement('strong');heading.textContent='Special opening hours';heading.style.display='block';heading.style.marginBottom='6px';host.append(heading);
+   // Today's special date and consecutive special dates replace the ordinary schedule.
    let date=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()));
    for(let i=0;i<60;i++,date.setUTCDate(date.getUTCDate()+1)){
      const d=special.find(x=>x.date===localDateString(date));if(!d)break;
      const day=(date.getUTCDay()+6)%7+1;
-     const dateLabel=date.toLocaleDateString('en-PH',{timeZone:'UTC',month:'short',day:'numeric'});
-     if(d.closed){span(dateLabel,'Closed');continue;}
-     if(scheduled){for(const service of services)span(dateLabel+' '+(service==='pickup'?'Pickup':'Delivery'),serviceHours(d,service,day));}
-     else span(dateLabel,fmt(minutes(d.open))+'–'+fmt(minutes(d.close)));
-   }
-   return;
- }
- if(scheduled){
-   for(const service of services){
-     let group=null;
-     const label=service==='pickup'?'Pickup':'Delivery';
-     const flush=()=>{if(group)span(dayNames[group.start-1]+(group.end!==group.start?'–'+dayNames[group.end-1]:'')+' '+label,group.value);};
-     for(const d of schedule){
-       const value=serviceHours(d,service,Number(d.day));
-       if(group&&group.value===value&&group.end+1===Number(d.day))group.end=Number(d.day);
-       else{flush();group={start:Number(d.day),end:Number(d.day),value};}
-     }
-     flush();
+     const label=date.toLocaleDateString('en-PH',{timeZone:'UTC',month:'long',day:'numeric'});
+     row(label,serviceHours(d,'pickup',day),serviceHours(d,'delivery',day));
    }
  }else{
+   const schedule=(cfg.schedule||[]).slice().sort((a,b)=>a.day-b.day);
+   let group=null;
+   const flush=()=>{if(group)row(dayNames[group.start-1]+(group.end!==group.start?'–'+dayNames[group.end-1]:''),group.pickup,group.delivery);};
    for(const d of schedule){
-     const start=minutes(d.open),end=minutes(d.close);
-     span(dayNames[Number(d.day)-1],d.closed?'Closed':Number.isFinite(start)&&Number.isFinite(end)?fmt(start)+'–'+fmt(end):'Unavailable');
+     const day=Number(d.day),pickup=serviceHours(d,'pickup',day),delivery=serviceHours(d,'delivery',day);
+     if(group&&group.pickup===pickup&&group.delivery===delivery&&group.end+1===day)group.end=day;
+     else{flush();group={start:day,end:day,pickup,delivery};}
    }
+   flush();
  }
-
+ host.append(table);
 }
 
 function refreshServiceAvailability(){
@@ -2238,7 +2234,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=special-dates-v2',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=hours-table-v3',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }
