@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-live-order-hours-v115';
+const CACHE='kbr-online-special-dates-v116';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=dec-fries-bundles-v11',
@@ -7,7 +7,7 @@ const ASSETS=[
   './images/fruity-3-fries-hero.svg?v=1',
   './images/fruity-2-fries-hero.svg?v=1',
   './online-orders.css?v=84-food-status',
-  './online-orders.js?v=live-order-hours-v1',
+  './online-orders.js?v=special-dates-v2',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
 ];
