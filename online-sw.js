@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-stamp-direct-link-v127';
+const CACHE='kbr-online-google-link-guard-v127';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',
@@ -7,9 +7,9 @@ const ASSETS=[
   './images/fruity-3-fries-hero.svg?v=1',
   './images/fruity-2-fries-hero.svg?v=1',
   './online-orders.css?v=compact-months-v5',
-  './online-orders.js?v=stamp-direct-link-v1',
-  './virtual-rewards-card.js?v=stamp-direct-link-v1', './virtual-rewards-card.css?v=stamp-direct-link-v1',
-  './rewards.html', './rewards.js?v=stamp-direct-link-v1', './rewards.css?v=73',
+  './online-orders.js?v=google-link-guard-v1',
+  './virtual-rewards-card.js?v=google-link-guard-v1', './virtual-rewards-card.css?v=google-link-guard-v1',
+  './rewards.html', './rewards.js?v=google-link-guard-v1', './rewards.css?v=73',
   './seasonal-promos.js?v=christmas-mango-image-v5', './images/christmas-frappe-promo-tile.png', './images/mango-strawberry-smoothie-v2.png',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
