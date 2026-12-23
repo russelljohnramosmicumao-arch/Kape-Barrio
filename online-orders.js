@@ -270,6 +270,9 @@ function addFruityPromoOnline(picks,offer){
  saveCart();renderCart();updateHeaderCartCount();
  toast('Bundle added · ₱'+offer.price);return true;
 }
+const FEATURED_FRAPPE_ORDER=["Mango Matcha Frappe","Mango Strawberry Smoothie","Matcha Frappe","Mango Smoothie","Mekus de Berries"];
+const frappeDisplayRank=p=>{const i=FEATURED_FRAPPE_ORDER.indexOf(p.name);return i<0?FEATURED_FRAPPE_ORDER.length:i;};
+function frappeBadge(p){if(p.category!=="Frappe & Smoothies")return '';if(p.name===FEATURED_FRAPPE_ORDER[0])return '<span class="best-seller-badge new-frappe-badge">New 🔥</span>';return FEATURED_FRAPPE_ORDER.slice(1,4).includes(p.name)?'<span class="best-seller-badge">Best Seller</span>':'';}
 function renderMenu(){
  if(category==='Promos'){
   $('categoryTitle').textContent='🎉 Promos';
@@ -284,6 +287,7 @@ function renderMenu(){
     .filter(({item})=>item.category===category)
     .sort((a,b)=>{
       if(category==='Frappe & Smoothies'){
+        const rank=frappeDisplayRank(a.item)-frappeDisplayRank(b.item);if(rank)return rank;
         const aMax=Math.max(...itemVariants(a.item).map(x=>x.price),0);
         const bMax=Math.max(...itemVariants(b.item).map(x=>x.price),0);
         if(bMax!==aMax)return bMax-aMax;
@@ -300,7 +304,7 @@ function renderMenu(){
     <article class="menu-card ${itemVariants(item).length?'':'menu-unavailable'}" aria-disabled="${!itemVariants(item).length}" data-product="${attr(item.productId||item.name)}"
              tabindex="0" role="button" aria-label="Choose ${attr(item.name||'item')}">
       <div class="kbr-product-photo"><img src="${attr(resolveImage(item))}" alt="${attr(item.name)}" loading="lazy"
-           onerror="this.style.visibility='hidden'">${itemVariants(item).length?'':'<span class="kbr-unavailable-ribbon">NOT AVAILABLE</span>'}</div>
+           onerror="this.style.visibility='hidden'">${frappeBadge(item)}${itemVariants(item).length?'':'<span class="kbr-unavailable-ribbon">NOT AVAILABLE</span>'}</div>
       <div class="menu-card-body">
         <h3>${esc(item.name||'')}</h3>${saltedChoice(item)?'<small style="display:block;font-style:italic;font-size:12px">With Salted Version</small>':''}
       </div>
@@ -2382,7 +2386,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=pickup-no-fee-v1',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=frappe-featured-v1',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }

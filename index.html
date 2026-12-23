@@ -35,7 +35,8 @@ main{max-width:1500px;margin:auto;padding:16px 18px 150px}
 .card{background:var(--card);border:1px solid #eee3d7;border-radius:15px;padding:8px;box-shadow:var(--shadow);min-height:0;display:flex;flex-direction:column;justify-content:space-between;position:relative}
 .card h3{font-size:14px;line-height:1.12;margin:0 0 2px;text-align:center;font-weight:800}
 .price{color:var(--brown);font-weight:800;font-size:15px}
-.best-seller-badge{position:absolute;left:7px;top:7px;z-index:2;background:#d9a441;color:#fff;border-radius:999px;padding:4px 7px;font-size:10px;line-height:1;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.best-seller-badge{position:absolute;left:7px;top:7px;z-index:2;background:#d9a441;color:#fff;border-radius:999px;padding:4px 7px;font-size:10px;line-height:1;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.14);pointer-events:none}
+.new-frappe-badge{background:#b53a25}
 #products{touch-action:pan-y;transition:opacity .14s ease,transform .14s ease;overscroll-behavior-x:contain}
 #products.swipe-out-left{opacity:.15;transform:translateX(-28px)}
 #products.swipe-out-right{opacity:.15;transform:translateX(28px)}
@@ -761,7 +762,7 @@ let history = JSON.parse(localStorage.getItem("kbr_history")||"[]");
 let selected = null;
 
 const BEST_SELLERS=[
-  ["Frappe & Smoothies","Frappe de Taro"],["Frappe & Smoothies","Matcha Frappe"],["Frappe & Smoothies","Frappe de Choco"],
+  ["Frappe & Smoothies","Mango Strawberry Smoothie"],["Frappe & Smoothies","Matcha Frappe"],["Frappe & Smoothies","Mango Smoothie"],
   ["Milk Tea Series","Wintermelon Milk Tea"],["Milk Tea Series","Taro Milk Tea"],["Milk Tea Series","Black Forest Choco"],["Milk Tea Series","Matcha Milk Tea"],
   ["Coffee Series","Caramel Macchiato"],["Matcha Series","Matcha Latte"],["Coffee Series","Dirty Matcha"],["Coffee Series","Vanilla Latte"],
   ["Soda","Green Apple Fruit Soda"],["Soda","Strawberry Fruit Soda"],["Floats","Chuckie Float"],["Floats","Dutchmill Float"]
@@ -770,8 +771,16 @@ const BEST_SELLER_KEYS=new Set(BEST_SELLERS.map(([cat,nm])=>`${cat}||${nm}`));
 const CATEGORY_ORDER=["Promos","Frappe & Smoothies","Coffee Series","Matcha Series","Milk Tea Series","Soda","Floats","Specials","Snackies","Ice Cream"];
 const cats=[...new Set([...CATEGORY_ORDER,...PRODUCTS.map(p=>p.category)])];
 function peso(n){const num=Number(n)||0;return "₱"+num.toLocaleString("en-PH",{minimumFractionDigits:Number.isInteger(num)?0:2,maximumFractionDigits:2})}
+const FEATURED_FRAPPE_ORDER=["Mango Matcha Frappe","Mango Strawberry Smoothie","Matcha Frappe","Mango Smoothie","Mekus de Berries"];
+const frappeDisplayRank=p=>{const i=FEATURED_FRAPPE_ORDER.indexOf(p.name);return i<0?FEATURED_FRAPPE_ORDER.length:i;};
 function orderBestSellersFirst(items){
   return [...items].sort((a,b)=>{
+    if(a.category==="Frappe & Smoothies"&&b.category==="Frappe & Smoothies"){
+      const rank=frappeDisplayRank(a)-frappeDisplayRank(b);if(rank)return rank;
+      // Preserve the previous visible order among the remaining products.
+      const prior=["Frappe de Taro","Frappe de Choco"];
+      return Number(prior.includes(b.name))-Number(prior.includes(a.name));
+    }
     const ab=isBestSeller(a)?1:0;
     const bb=isBestSeller(b)?1:0;
     return bb-ab;
@@ -998,7 +1007,7 @@ function render(){
   }
   const items=specialItems(category);
   products.innerHTML=items.map(p=>{
-    const badge=isBestSeller(p)?'<span class="best-seller-badge">Best Seller</span>':'';
+    const badge=p.category==="Frappe & Smoothies"&&p.name==="Mango Matcha Frappe"?'<span class="best-seller-badge new-frappe-badge">New 🔥</span>':isBestSeller(p)?'<span class="best-seller-badge">Best Seller</span>':'';
     return `<div class="card">${badge}<button class="product-choice" data-index="${PRODUCTS.indexOf(p)}" ${['not-available','unavailable','out-of-stock'].includes(p.availability)?'disabled aria-label="Not Available"':p.pricePending?'disabled aria-label="Price not set"':''} style="border:0;background:none;width:100%;padding:0;color:inherit;cursor:pointer"><div class="kbr-product-photo">${p.image?`<img class="product-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">`: '<div class="product-img" style="display:grid;place-items:center;font-size:36px">☕</div>'}${['not-available','unavailable','out-of-stock'].includes(p.availability)?'<span class="kbr-unavailable-ribbon">NOT AVAILABLE</span>':''}</div><h3>${escapeHtml(p.name)}</h3>${saltedChoice(p)?'<small style="display:block;font-style:italic;font-weight:400;font-size:12px;margin-top:3px">With Salted Version</small>':''}${p.pricePending?'<small>Price not set</small>':''}</button></div>`;
   }).join("");
   products.querySelectorAll(".product-choice").forEach(btn=>btn.onclick=()=>chooseProduct(PRODUCTS[Number(btn.dataset.index)]));
