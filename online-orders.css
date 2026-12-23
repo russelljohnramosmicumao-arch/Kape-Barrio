@@ -1439,8 +1439,8 @@ button{cursor:pointer}
 .closed-hours-table caption{font-size:.95rem;font-weight:800;text-align:center;margin:0 0 8px}
 .closed-hours-table th,.closed-hours-table td{padding:6px 5px;vertical-align:middle;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .closed-hours-table thead th{color:var(--brown);font-weight:800;background:#f8f0e8}
-.closed-hours-table thead th:first-child{width:27%}
-.closed-hours-table thead th:not(:first-child){width:36.5%;text-align:center}
+.closed-hours-table thead th:first-child{width:20%}
+.closed-hours-table thead th:not(:first-child){width:40%;text-align:center}
 .closed-hours-table tbody th{font-weight:700}
 .closed-hours-table td{text-align:center;font-variant-numeric:tabular-nums}
 .closed-hours-table tbody tr:last-child>*{border-bottom:0}
