@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-foam-accent-v134';
+const CACHE='kbr-online-taro-photo-v135';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',
