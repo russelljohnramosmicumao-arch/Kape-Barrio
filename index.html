@@ -82,6 +82,7 @@ main{max-width:1500px;margin:auto;padding:16px 18px 150px}
 .cart-duty{border-top:1px solid #e7d7c8;margin-top:16px;padding-top:11px}.cart-duty-title{font-size:12px;font-weight:750;color:#7a5840;margin:0 0 8px}.cart-duty-roster{display:flex;gap:11px;align-items:flex-start;flex-wrap:wrap}.cart-duty-person{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;width:64px;min-width:0}.cart-duty-avatar{width:43px;height:43px;border-radius:50%;border:2px solid #967154;object-fit:cover;background:#f4e9db;color:#674731;display:grid;place-items:center;font-weight:700;font-size:16px}.cart-duty-person span{display:block;font-size:11px;line-height:1.25;font-weight:650;max-width:64px;overflow-wrap:anywhere}.cart-duty-message{font-size:11px;color:#887767}
 .order-item{background:#fff;border:1px solid #eadfd4;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
 .order-item .desc{flex:1}.order-item strong{color:var(--brown)}.cart-drawer-total{display:flex;justify-content:space-between;align-items:center;margin:16px 0 10px;padding-top:14px;border-top:1px solid #eadfd4}.cart-drawer-total b:last-child{font-size:22px;color:var(--brown)}.order-qty{display:flex;align-items:center;gap:7px;margin-top:8px}.order-qty button{width:30px;height:30px;border-radius:9px;border:1px solid #d9c7b5;background:#fff;font-weight:800}
+.order-qty button.remove-combo-btn{width:auto;min-width:120px;height:auto;min-height:40px;padding:8px 14px;white-space:nowrap;line-height:1.2;flex-shrink:0;box-sizing:border-box;cursor:pointer}
 
 .empty{padding:40px 10px;text-align:center;color:#857568}
 .receipt-checkout{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,430px);gap:20px;max-width:1100px;margin:0 auto;align-items:stretch}
@@ -2184,7 +2185,7 @@ function renderOrder(){
       const names=group.map(item=>item.name==='Fries'?'Barkada Fries · '+item.flavor:item.name).join(' + ');
       const amount=group.reduce((sum,item)=>sum+item.price*item.qty,0);
       return '<div class="order-item"><div class="desc"><b>🍓 '+(x.promoTitle||(x.promoId==='fruity-fries-two-v1'?'2 Drinks + Barkada Fries':x.promoId==='fruity-fries-three-v1'?'3 Drinks + Barkada Fries':'Fruity Trio Promo · 3 Drinks'))+'</b><br><small>'
-        +escapeHtml(names)+' · '+escapeHtml(x.size)+'</small><div class="order-qty"><button onclick="changeCartQty('+i+',-1)">Remove combo</button></div></div><strong>'+peso(amount)+'</strong></div>';
+        +escapeHtml(names)+' · '+escapeHtml(x.size)+'</small><div class="order-qty"><button type="button" class="remove-combo-btn" onclick="changeCartQty('+i+',-1)">Remove combo</button></div></div><strong>'+peso(amount)+'</strong></div>';
     }
     return `<div class="order-item"><div class="desc"><b>${escapeHtml(x.name)}</b><br><small>${x.type!=='standard'?x.type+' · ':''}${x.size}${x.flavor?` · ${x.flavor}`:''}${x.sweetness?` · ${x.sweetness}`:''}${unitAddonLabel(x)?' · '+escapeHtml(unitAddonLabel(x)):''} · ${peso(x.price)} each</small><div class="order-qty"><button onclick="changeCartQty(${i},-1)" aria-label="${x.promoGroup?'Remove entire Fruity Trio combo':'Remove one item'}">${x.promoGroup?'Remove combo':'−'}</button><b>${x.promoGroup?'Promo':x.qty}</b>${x.promoGroup?'':`<button onclick="changeCartQty(${i},1)">+</button>`}</div></div><strong>${peso(x.price*x.qty)}</strong></div>`;
   }).join("");

@@ -1,4 +1,4 @@
-const CACHE="kbr-christmas-mango-image-v203";
+const CACHE="kbr-cart-remove-combo-v204";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
