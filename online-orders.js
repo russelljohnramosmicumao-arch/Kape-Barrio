@@ -740,6 +740,24 @@ function renderClosedHours(){
  const schedule=(cfg.schedule||[]).slice().sort((a,b)=>a.day-b.day);
  const services=['pickup','delivery'].filter(service=>cfg.online_enabled&&cfg[service+'_enabled']);
  const scheduled=cfg.advance_enabled&&services.length>0;
+ const today=manilaPseudoDate(),todayKey=localDateString(today);
+ const special=(cfg.special_dates||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const todaySpecial=special.find(d=>d.date===todayKey);
+ if(todaySpecial){
+   // Only the active block of consecutive special dates replaces the recurring schedule.
+   // Use the Manila calendar; no stale holidays carry over to ordinary days.
+   const heading=document.createElement('strong');heading.textContent='Special opening hours';heading.style.display='block';heading.style.marginBottom='6px';host.append(heading);
+   let date=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()));
+   for(let i=0;i<60;i++,date.setUTCDate(date.getUTCDate()+1)){
+     const d=special.find(x=>x.date===localDateString(date));if(!d)break;
+     const day=(date.getUTCDay()+6)%7+1;
+     const dateLabel=date.toLocaleDateString('en-PH',{timeZone:'UTC',month:'short',day:'numeric'});
+     if(d.closed){span(dateLabel,'Closed');continue;}
+     if(scheduled){for(const service of services)span(dateLabel+' '+(service==='pickup'?'Pickup':'Delivery'),serviceHours(d,service,day));}
+     else span(dateLabel,fmt(minutes(d.open))+'–'+fmt(minutes(d.close)));
+   }
+   return;
+ }
  if(scheduled){
    for(const service of services){
      let group=null;
@@ -758,15 +776,7 @@ function renderClosedHours(){
      span(dayNames[Number(d.day)-1],d.closed?'Closed':Number.isFinite(start)&&Number.isFinite(end)?fmt(start)+'–'+fmt(end):'Unavailable');
    }
  }
- const today=manilaPseudoDate(),limit=new Date(today);limit.setUTCDate(limit.getUTCDate()+Number(cfg.advance_days||7));
- for(const d of (cfg.special_dates||[]).slice().sort((a,b)=>a.date.localeCompare(b.date))){
-   if(d.date<localDateString(today)||d.date>localDateString(limit))continue;
-   const date=new Date(d.date+'T00:00:00Z'),day=(date.getUTCDay()+6)%7+1;
-   const label=date.toLocaleDateString('en-PH',{timeZone:'UTC',month:'short',day:'numeric'});
-   if(d.closed)span(label+' · Special hours','Closed');
-   else if(scheduled){for(const service of services)span(label+' '+(service==='pickup'?'Pickup':'Delivery'),serviceHours(d,service,day));}
-   else span(label+' · Special hours',fmt(minutes(d.open))+'–'+fmt(minutes(d.close)));
- }
+
 }
 
 function refreshServiceAvailability(){
@@ -2228,7 +2238,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=live-order-hours-v1',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=special-dates-v2',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }
