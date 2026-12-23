@@ -363,6 +363,22 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 
 .kbr-drink-card .product-img{width:100%;height:auto;aspect-ratio:1/1;max-height:230px;object-fit:contain;object-position:center bottom;display:block}
 @supports(height:1cqi){.kbr-drink-card .product-img{height:min(230px,100cqi);aspect-ratio:auto}}
+/* Compact tablet menu: more columns with a separate, unobstructed ribbon band. */
+@media(min-width:700px){
+  .grid.kbr-drink-grid{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+  .card.kbr-drink-card{padding:5px;border-radius:12px;min-width:0}
+  .kbr-drink-card .kbr-product-photo{padding-top:32px}
+  .kbr-drink-card .best-seller-badge{font-size:9px;left:6px;top:8px;padding:3px 7px}
+  .kbr-drink-card .product-img{height:clamp(100px,20vh,146px);max-height:146px;aspect-ratio:auto;margin-bottom:4px;}
+  @supports(height:1cqi){.kbr-drink-card .product-img{height:min(100cqi,clamp(100px,20vh,146px))}}
+  .card.kbr-drink-card h3{font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+  
+}
+@media(max-width:699px){
+  .kbr-drink-card .product-img{max-height:180px}
+  @supports(height:1cqi){.kbr-drink-card .product-img{height:min(180px,100cqi)}}
+}
+
 .kbr-unavailable-ribbon{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);background:#a52c27e8;color:white;font-size:clamp(10px,1.4vw,16px);font-weight:900;text-align:center;padding:9px 2px;letter-spacing:.02em;pointer-events:none}.product-choice:disabled .product-img{opacity:.65}
 </style><link rel="stylesheet" href="sync.css">
 

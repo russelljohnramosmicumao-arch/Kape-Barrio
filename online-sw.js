@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-tall-drinks-v131';
+const CACHE='kbr-online-compact-drinks-v132';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',
