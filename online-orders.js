@@ -762,7 +762,7 @@ function renderClosedHours(){
    for(let i=0;i<60;i++,date.setUTCDate(date.getUTCDate()+1)){
      const d=special.find(x=>x.date===localDateString(date));if(!d)break;
      const day=(date.getUTCDay()+6)%7+1;
-     const label=date.toLocaleDateString('en-PH',{timeZone:'UTC',month:'long',day:'numeric'});
+     const label=['Jan','Feb','Mar','Apr','May','June','July','Aug','Sept','Oct','Nov','Dec'][date.getUTCMonth()]+' '+date.getUTCDate();
      row(label,serviceHours(d,'pickup',day),serviceHours(d,'delivery',day));
    }
  }else{
@@ -2253,7 +2253,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=closed-account-v4',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=compact-months-v5',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }
