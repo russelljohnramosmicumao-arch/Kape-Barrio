@@ -35,7 +35,7 @@ function additionalStyle(){
 function variant(p,size){
  const s=size+' oz w/ ice cream',i=(p?.sizes||[]).indexOf(s),price=Number(p?.prices?.[i]);
  if(!p||p.category!=='Frappe & Smoothies'||i<0||p.pricePending||['unavailable','not-available','out-of-stock'].includes(p.availability)||(p.sizeUnavailable?.standard||[]).includes(s)||!Number.isFinite(price)||price<=0)return null;
- return {id:p.productId||p.name,name:p.name,size:s,regular:price,image:/^(\.\/)?images\//.test(String(p.image||''))?p.image:''};
+ return {id:p.productId||p.name,name:p.name,size:s,regular:price,image:/^(\.\/)?images\//.test(String(p.image||''))?p.image:p.name==='Mango Strawberry Smoothie'?'images/mango-strawberry-smoothie-v2.png':''};
 }
 function options(size){const menu=menuProvider()||[];return NAMES.map(n=>variant(menu.find(p=>p.name===n&&p.category==='Frappe & Smoothies'),size)).filter(Boolean)}
 function modal(){
