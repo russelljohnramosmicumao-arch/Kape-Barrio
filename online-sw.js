@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-pickup-no-fee-v122';
+const CACHE='kbr-online-card-layout-v123';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',
@@ -8,8 +8,8 @@ const ASSETS=[
   './images/fruity-2-fries-hero.svg?v=1',
   './online-orders.css?v=compact-months-v5',
   './online-orders.js?v=pickup-no-fee-v1',
-  './virtual-rewards-card.js?v=1', './virtual-rewards-card.css?v=1',
-  './rewards.html', './rewards.js?v=virtual-card-v1', './rewards.css?v=73',
+  './virtual-rewards-card.js?v=card-layout-v2', './virtual-rewards-card.css?v=card-layout-v2',
+  './rewards.html', './rewards.js?v=card-layout-v2', './rewards.css?v=73',
   './seasonal-promos.js?v=christmas-mango-image-v5', './images/christmas-frappe-promo-tile.png', './images/mango-strawberry-smoothie-v2.png',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
