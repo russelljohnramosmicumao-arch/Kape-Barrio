@@ -1653,16 +1653,22 @@ async function changeCustomerPassword(event){
   }
 }
 
+let googleLinkInProgress=false;
 async function connectGoogleAccount(){
-  if(!authClient||!customerSession?.user)return;
-  if(userHasGoogleIdentity())return toast('Google is already connected.');
-
-  const redirectTo=new URL('online.html',window.location.href).href;
-  const {error}=await authClient.auth.linkIdentity({
-    provider:'google',
-    options:{redirectTo}
-  });
-  if(error)toast(error.message||'Could not connect Google.');
+  if(!authClient||!customerSession?.user){toast('Sign in to connect your email.');return;}
+  if(customerSession.user.identities?.some(identity=>identity.provider==='google')){toast('Google is already connected.');return;}
+  if(googleLinkInProgress)return;
+  googleLinkInProgress=true;
+  try{
+    const redirectTo=new URL('online.html',window.location.href).href;
+    const {error}=await authClient.auth.linkIdentity({
+      provider:'google',
+      options:{redirectTo,queryParams:{prompt:'select_account'}}
+    });
+    if(error)throw error;
+  }catch(error){
+    toast(/manual linking is disabled/i.test(error?.message||'')?'Email linking is currently unavailable. Please contact Kape Bar-Rio.':error?.message||'Could not connect Google. Please try again.');
+  }finally{googleLinkInProgress=false;}
 }
 
 
