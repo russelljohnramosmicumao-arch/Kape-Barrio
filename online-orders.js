@@ -655,6 +655,15 @@ async function loadDeliveryZones(){
 }
 
 function updateDeliveryFee(){
+  const service=document.querySelector('input[name="serviceType"]:checked')?.value||'pickup';
+  if(service!=='delivery'){
+    selectedDeliveryFee=0;
+    $('deliveryFeePreview')?.classList.add('hidden');
+    $('deliveryFeeRow')?.classList.add('hidden');
+    if($('deliveryFeeAmount'))$('deliveryFeeAmount').textContent=money(0);
+    updateCheckoutTotals();
+    return;
+  }
   const barangay=$('deliveryBarangay')?.value||'';
   const zone=deliveryZones.find(x=>x.barangay===barangay);
   selectedDeliveryFee=zone&&zone.available?Number(zone.fee||0):0;
@@ -728,6 +737,12 @@ function updateCheckoutTotals(){
   const subtotal=total();
   const service=document.querySelector('input[name="serviceType"]:checked')?.value||'pickup';
   const fee=service==='delivery'?selectedDeliveryFee:0;
+  if(service!=='delivery'){
+    selectedDeliveryFee=0;
+    $('deliveryFeeRow')?.classList.add('hidden');
+    $('deliveryFeePreview')?.classList.add('hidden');
+    if($('deliveryFeeAmount'))$('deliveryFeeAmount').textContent=money(0);
+  }
   const discount=pointsDiscount();
   const finalTotal=Math.max(0,subtotal+fee-discount);
 
@@ -841,7 +856,7 @@ function refreshServiceAvailability(){
   const chosen=document.querySelector('input[name="serviceType"]:checked');
   if(chosen&&!available[chosen.value]){
     const alternative=document.querySelector('input[name="serviceType"][value="'+(available.pickup?'pickup':'delivery')+'"]');
-    if(alternative&&available[alternative.value]&&!lockedServiceType)alternative.checked=true;
+    if(alternative&&available[alternative.value]&&!lockedServiceType){alternative.checked=true;updateServiceFields();}
   }
 }
 function applyServiceLock(){
@@ -870,6 +885,12 @@ function updateServiceFields(){
   if(delivery){
     $('notesLabel').textContent='Delivery notes (optional)';
     $('orderNotes').placeholder='Landmark, gate color, special instructions, etc.';
+    const barangayField=$('deliveryBarangay');
+    if(barangayField&&!barangayField.value&&customerProfile?.barangay&&deliveryZones.some(z=>z.available&&z.barangay===customerProfile.barangay)){
+      barangayField.value=customerProfile.barangay;
+    }
+    if(!$('deliveryAddress').value.trim()&&customerProfile?.address)$('deliveryAddress').value=customerProfile.address;
+    updateDeliveryFee();
   }else{
     $('notesLabel').textContent=currentShopOpen
       ? 'Pickup notes (optional) — include your pickup time'
@@ -1235,17 +1256,18 @@ async function placeOrder(){
 
   const customerName=$('customerName').value.trim();
   const contact=$('contactNumber').value.trim();
-  const barangay=$('deliveryBarangay')?.value||'';
-  const address=$('deliveryAddress').value.trim();
+  const barangay=service==='delivery'?($('deliveryBarangay')?.value||''):'';
+  const address=service==='delivery'?$('deliveryAddress').value.trim():'';
+  const fee=service==='delivery'?selectedDeliveryFee:0;
   const payment=selectedPayment;
   if(!paymentOption(payment))return toast('Payment method changed. Please select an available method.');
-  if(paymentOption(payment)?.type==='cash'&&Math.max(0,total()+selectedDeliveryFee-pointsDiscount())>300)return toast('Orders above ₱300 require digital payment.');
+  if(paymentOption(payment)?.type==='cash'&&Math.max(0,total()+fee-pointsDiscount())>300)return toast('Orders above ₱300 require digital payment.');
   let notes=$('orderNotes').value.trim();
   const cashAmount=Number($('cashAmount')?.value||0);
 
   if(payment==='cash'){
     if(service==='delivery'){
-      if(!cashAmount||cashAmount<Math.max(0,total()+selectedDeliveryFee-pointsDiscount()))return toast('Please enter enough cash for the order total.');
+      if(!cashAmount||cashAmount<Math.max(0,total()+fee-pointsDiscount()))return toast('Please enter enough cash for the order total.');
       notes=[notes,`Cash tendered: ₱${cashAmount}`].filter(Boolean).join(' | ');
     }
   }else if(paymentOption(payment)?.type==='digital'){
@@ -2213,17 +2235,7 @@ $('checkoutButton')?.addEventListener('click',()=>{
       $('contactNumber').value=customerProfile.phone;
     }
 
-    if(customerProfile?.barangay&&$('deliveryBarangay')){
-      const exists=[...$('deliveryBarangay').options].some(opt=>opt.value===customerProfile.barangay);
-      if(exists){
-        $('deliveryBarangay').value=customerProfile.barangay;
-        updateDeliveryFee();
-      }
-    }
-
-    if(!$('deliveryAddress').value.trim()&&customerProfile?.address){
-      $('deliveryAddress').value=customerProfile.address;
-    }
+    // Delivery details are restored only by updateServiceFields when Delivery is selected.
   }
 
   $('checkoutDialog').showModal();
@@ -2307,7 +2319,7 @@ setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./online-sw.js?v=virtual-card-v1',{scope:'./online'})
+    navigator.serviceWorker.register('./online-sw.js?v=pickup-no-fee-v1',{scope:'./online'})
       .catch(error=>console.warn('Online PWA worker registration failed',error));
   });
 }
