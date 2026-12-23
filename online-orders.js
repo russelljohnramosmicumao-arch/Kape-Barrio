@@ -1,6 +1,25 @@
 
 const SUPABASE_URL='https://wkyyuyyfauyhpivebrdg.supabase.co';
 const SUPABASE_KEY='sb_publishable_AXZtXN81wyM_W7tVZuJ-zw_ohoaj-1M';
+const KBR_GOOGLE_LINK_KEY='kbr_google_link_pending_v2';
+function googleLinkMessage(error){
+  const code=String(error?.code||'').toLowerCase(),msg=String(error?.message||'');
+  if(['identity_already_exists','identity_already_linked','email_exists','user_already_exists'].includes(code)||/already (?:linked|associated|registered|exists|in use|used)|identity.*already/i.test(msg))return 'Account already linked. This Google account is connected to a KBR account already. Please choose another Google account.';
+  if(/manual linking is disabled/i.test(msg))return 'Email linking is currently unavailable. Please contact Kape Bar-Rio.';
+  return 'Google account was not linked. Please try again.';
+}
+function rememberGoogleLink(userId){
+  try{sessionStorage.setItem(KBR_GOOGLE_LINK_KEY,JSON.stringify({userId,startedAt:Date.now()}));return true;}catch{return false;}
+}
+function clearGoogleLink(){try{sessionStorage.removeItem(KBR_GOOGLE_LINK_KEY);}catch{}}
+function readGoogleLinkReturn(){
+  let pending=null;try{pending=JSON.parse(sessionStorage.getItem(KBR_GOOGLE_LINK_KEY)||'null');}catch{}
+  const query=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1));
+  const get=k=>query.get(k)||hash.get(k)||'';
+  if(!pending?.userId||Date.now()-Number(pending.startedAt)>3600000){clearGoogleLink();pending=null;}
+  return {pending,error:{code:get('error_code')||get('error'),message:get('error_description')},hasError:!!(get('error')||get('error_code')||get('error_description'))};
+}
+const googleLinkReturn=readGoogleLinkReturn();
 const authClient=window.supabase?.createClient
   ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
       auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
@@ -1656,20 +1675,20 @@ async function changeCustomerPassword(event){
 let googleLinkInProgress=false;
 async function connectGoogleAccount(){
   if(!authClient||!customerSession?.user){toast('Sign in to connect your email.');return;}
-  if(customerSession.user.identities?.some(identity=>identity.provider==='google')){toast('Google is already connected.');return;}
+  if(customerSession.user.identities?.some(identity=>identity.provider==='google')){toast('Account already linked.');return;}
   if(googleLinkInProgress)return;
+  if(!rememberGoogleLink(customerSession.user.id)){toast('Please allow browser session storage to connect Google safely.');return;}
   googleLinkInProgress=true;
   try{
     const redirectTo=new URL('online.html',window.location.href).href;
-    const {error}=await authClient.auth.linkIdentity({
-      provider:'google',
-      options:{redirectTo,queryParams:{prompt:'select_account'}}
-    });
+    const {error}=await authClient.auth.linkIdentity({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
     if(error)throw error;
   }catch(error){
-    toast(/manual linking is disabled/i.test(error?.message||'')?'Email linking is currently unavailable. Please contact Kape Bar-Rio.':error?.message||'Could not connect Google. Please try again.');
+    clearGoogleLink();
+    toast(googleLinkMessage(error));
   }finally{googleLinkInProgress=false;}
 }
+
 
 
 function currentCustomerPoints(){
@@ -1759,7 +1778,10 @@ function updateAccountUI(){
 
   const user=customerSession.user;
   if($('connectGoogleButton')){
-    $('connectGoogleButton').classList.toggle('hidden',userHasGoogleIdentity());
+    const linked=userHasGoogleIdentity(),btn=$('connectGoogleButton');
+    btn.classList.remove('hidden');
+    btn.disabled=linked;
+    btn.innerHTML=linked?'✓ Account already linked':'<span class="google-mark">G</span> Connect Google Account';
   }
   $('changeCustomerPasswordOpen')?.classList.toggle('hidden',!customerCanChangePassword());
   $('customerDisplayName').textContent=
@@ -1829,9 +1851,43 @@ async function initCustomerAuth(){
     return;
   }
 
-  const {data}=await authClient.auth.getSession();
+  const {data,error}=await authClient.auth.getSession();
   customerSession=data?.session||null;
+  let linkNotice='';
+  const returned=googleLinkReturn;
+  if(returned.pending){
+    clearGoogleLink();
+    // Never allow the link callback to silently switch the signed-in member.
+    if(customerSession?.user&&customerSession.user.id!==returned.pending.userId){
+      await authClient.auth.signOut({scope:'local'});
+      customerSession=null;
+      linkNotice='Account already linked or the account changed. Please sign back in to your original KBR account.';
+    }else if(returned.hasError||error){
+      linkNotice=googleLinkMessage(returned.hasError?returned.error:error);
+    }else if(customerSession?.user){
+      const {data:verified,error:verifyError}=await authClient.auth.getUser();
+      const actual=verified?.user;
+      if(!verifyError&&actual?.id===returned.pending.userId&&actual.identities?.some(i=>i.provider==='google')){
+        customerSession={...customerSession,user:actual};
+        linkNotice='Google account linked successfully.';
+      }else linkNotice='Google account was not linked. Please try again.';
+    }else linkNotice='Google linking did not complete. Please sign in to your original KBR account.';
+    if(returned.hasError){
+      const url=new URL(location.href);
+      for(const key of ['error','error_code','error_description'])url.searchParams.delete(key);
+      if(new URLSearchParams(url.hash.slice(1)).has('error')||new URLSearchParams(url.hash.slice(1)).has('error_code')||new URLSearchParams(url.hash.slice(1)).has('error_description'))url.hash='';
+      history.replaceState(null,'',url.pathname+url.search+url.hash);
+    }
+  }else if(returned.hasError&&googleLinkMessage(returned.error).startsWith('Account already linked.')){
+    linkNotice=googleLinkMessage(returned.error);
+  }
   await loadCustomerProfile();
+  if(linkNotice){
+    const status=$('googleLinkStatus');
+    if(status){status.textContent=linkNotice;status.hidden=false;}
+    if(customerSession?.user){const dialog=$('accountDialog');if(dialog&&!dialog.open)dialog.showModal();}
+    toast(linkNotice);
+  }
   if(requiresInitialPasswordChange())enforceInitialPasswordChange();
   else if(customerSession?.user)await tryClaimPendingGuestOrder();
 
@@ -1851,6 +1907,7 @@ async function initCustomerAuth(){
 }
 
 async function signInWithGoogle(){
+  clearGoogleLink();
   if(!authClient){
     toast('Google sign-in is not available yet.');
     return;
