@@ -345,7 +345,7 @@ async function loadRewards(){
     const [snapshot,account]=await Promise.all([rpc('kbr_customer_rewards_snapshot',{}),rpc('kbr_customer_account_snapshot',{})]);
     if(session?.user?.id!==userId)return;
     renderRewards(snapshot);
-    window.KBRVirtualCard?.render($('kbrRewardsCardHost'),account?.profile,session.user);
+    window.KBRVirtualCard?.render($('kbrRewardsCardHost'),account?.profile,session.user,()=>rpc('kbr_customer_stamp_snapshot'));
     await loadPointsHistory(true);
   }catch(error){
     console.error('Rewards load failed',error);
