@@ -22,7 +22,9 @@ const OFFER={16:{price:149,max:109},22:{price:199,max:99}};
 const NAMES=['Frappe de Choco','Frappe de Taro','Matcha Frappe','Frappe Macchiato','Frappuccino','Cookies de Crema','Mekus de Berries','Mango Smoothie','Familia de Verde','Mango Strawberry Smoothie'];
 const SHOW_WELCOME=false;
 const testMode=new URLSearchParams(w.location.search).get('christmas-test')==='1';
-let menuProvider=()=>[], state=null;
+const PROMO_ID='christmas-frappe-2026';
+let menuProvider=()=>[], orderProvider=()=>false, addToCart=()=>false, state=null;
+const canProceed=()=>testMode||orderProvider();
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'₱'+Number(n).toLocaleString('en-PH',{maximumFractionDigits:2});
 function additionalStyle(){
@@ -47,11 +49,11 @@ function shell(title,body){
  m.querySelector('.kbr-special-close').onclick=close;m.classList.add('active');return m;
 }
 function sizes(){
- const m=shell('🎄 Choose your size','<div class="kbr-christmas-sizes">'+Object.keys(OFFER).map(s=>'<button type="button" class="kbr-christmas-size" data-size="'+s+'"><strong>SAVE UP TO '+money(OFFER[s].max)+'</strong><span>2 × '+s+' oz</span><small>With ice cream</small></button>').join('')+'</div><p id="kbrXmasSelection" aria-live="polite">'+(testMode?'Choose a size to begin the test order.':'December 24–25 only. Checkout is not yet activated.')+'</p>');
- m.querySelectorAll('[data-size]').forEach(btn=>btn.onclick=()=>{const size=btn.dataset.size;if(!OFFER[size])return;if(testMode){state={size,picks:[],payment:''};flavors()}else{m.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));m.querySelector('#kbrXmasSelection').textContent='Selected: 2 × '+size+' oz with ice cream. Available December 24–25.';}});
+ const m=shell('🎄 Choose your size','<div class="kbr-christmas-sizes">'+Object.keys(OFFER).map(s=>'<button type="button" class="kbr-christmas-size" data-size="'+s+'"><strong>SAVE UP TO '+money(OFFER[s].max)+'</strong><span>2 × '+s+' oz</span><small>With ice cream</small></button>').join('')+'</div><p id="kbrXmasSelection" aria-live="polite">'+(testMode?'Choose a size to begin the test order.':orderProvider()?'Choose a size to select your two drinks.':'Coming soon · December 24–25. Ordering is not yet open.')+'</p>');
+ m.querySelectorAll('[data-size]').forEach(btn=>btn.onclick=()=>{const size=btn.dataset.size;if(!OFFER[size])return;if(canProceed()){state={size,picks:[],payment:''};flavors()}else{m.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));m.querySelector('#kbrXmasSelection').textContent='Selected: 2 × '+size+' oz with ice cream. Available December 24–25.';}});
 }
 function flavors(){
- if(!testMode||!state)return;
+ if(!canProceed()||!state){sizes();return;}
  const opts=options(state.size);state.picks=state.picks.filter(id=>opts.some(p=>p.id===id));
  const count=state.picks.length;
  const m=shell('Choose any 2 frappes','<p><strong>'+state.size+' oz with ice cream</strong> · Selected '+count+' / 2</p><p>You may choose the same flavor twice.</p>'+(opts.length?'<div class="kbr-xmas-grid">'+opts.map((p,k)=>{const n=state.picks.filter(id=>id===p.id).length;return '<div class="kbr-xmas-product">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'<b>'+esc(p.name)+'</b><div class="kbr-xmas-qty"><button type="button" data-minus="'+k+'" aria-label="Remove '+esc(p.name)+'"'+(!n?' disabled':'')+'>−</button><strong>'+n+'</strong><button type="button" data-plus="'+k+'" aria-label="Add '+esc(p.name)+'"'+(count>=2?' disabled':'')+'>+</button></div></div>'}).join('')+'</div>':'<p>No eligible flavors currently available. Refresh the menu and try again.</p>')+'<div class="kbr-xmas-nav"><button type="button" class="kbr-xmas-back" data-back>Change size</button><button type="button" class="kbr-xmas-next" data-review'+(count!==2?' disabled':'')+'>Review order</button></div>');
@@ -61,14 +63,14 @@ function flavors(){
  m.querySelector('[data-review]').onclick=()=>{if(state.picks.length===2)review()};
 }
 function snapshot(){
- if(!testMode||!state||state.picks.length!==2)return null;
+ if(!canProceed()||!state||state.picks.length!==2)return null;
  const opts=options(state.size),items=state.picks.map(id=>opts.find(p=>p.id===id));if(items.some(p=>!p))return null;
  return {items,price:OFFER[state.size].price,savings:Math.max(0,items.reduce((n,p)=>n+p.regular,0)-OFFER[state.size].price)};
 }
 function review(){
  const v=snapshot();if(!v){flavors();return;}
- const m=shell('Review your order',v.items.map(p=>'<div class="kbr-xmas-row">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'<span><b>'+esc(p.name)+'</b><br><small>'+esc(p.size)+'</small></span></div>').join('')+'<p><b>You save '+money(v.savings)+'</b> on your selected flavors.</p><div class="kbr-xmas-total"><b>Promo total</b><strong>'+money(v.price)+'</strong></div><div class="kbr-xmas-nav"><button type="button" class="kbr-xmas-back" data-back>Change drinks</button><button type="button" class="kbr-xmas-next" data-checkout>Checkout</button></div>');
- m.querySelector('[data-back]').onclick=flavors;m.querySelector('[data-checkout]').onclick=payment;
+ const m=shell('Review your order',v.items.map(p=>'<div class="kbr-xmas-row">'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'<span><b>'+esc(p.name)+'</b><br><small>'+esc(p.size)+'</small></span></div>').join('')+'<p><b>You save '+money(v.savings)+'</b> on your selected flavors.</p><div class="kbr-xmas-total"><b>Promo total</b><strong>'+money(v.price)+'</strong></div><div class="kbr-xmas-nav"><button type="button" class="kbr-xmas-back" data-back>Change drinks</button><button type="button" class="kbr-xmas-next" data-checkout>'+(testMode?'Checkout':'Add to Cart')+'</button></div>');
+ m.querySelector('[data-back]').onclick=flavors;m.querySelector('[data-checkout]').onclick=()=>{if(testMode){payment();return;}const current=snapshot();if(!current){sizes();return;}if(addToCart(current,state.size)!==false)close();};
 }
 function payment(){
  const v=snapshot();if(!v){flavors();return;}
@@ -83,9 +85,9 @@ function complete(){
 function open(kind){if(kind==='christmas'){style();additionalStyle();state=null;sizes()}else if(SHOW_WELCOME&&kind==='welcome'){style();const m=shell('🎁 KBR Rewards Welcome BOGO','<p>Register as a new KBR Rewards member to qualify for a one-time <strong>Buy 1, Get 1 FREE</strong> voucher on a future visit.</p><p>Buy any eligible drink, get the <strong>exact same drink, size, and included options</strong> free. Voucher validation and redemption must be activated before this offer can be claimed.</p><a href="rewards.html">Open KBR Rewards</a><p class="kbr-special-fine">Registration alone does not yet create a redeemable voucher.</p>');}}
 function close(){document.getElementById('kbrSpecialPromoModal')?.classList.remove('active');state=null}
 function mount(root,config={}){
- style();additionalStyle();if(!root||!root.isConnected)return;if(typeof config.menu==='function')menuProvider=config.menu;
- root.querySelector('.kbr-special-tiles')?.remove();
- const grid=document.createElement('div');grid.className='kbr-special-tiles';grid.innerHTML='<button class="kbr-special-btn christmas" type="button" data-kbr-seasonal="christmas" aria-label="Christmas frappes: save up to 109 pesos, buy two now"><img src="images/christmas-frappe-promo-tile.png" alt="Save up to ₱109 — Buy 2 now"></button>';
+ style();additionalStyle();if(!root||!root.isConnected)return;if(typeof config.menu==='function')menuProvider=config.menu;if(typeof config.orderingEnabled==='function')orderProvider=config.orderingEnabled;if(typeof config.onAdd==='function')addToCart=config.onAdd;
+ root.querySelector('.kbr-special-tiles')?.remove();if(!testMode&&!config.visible&&!SHOW_WELCOME)return;
+ const grid=document.createElement('div');grid.className='kbr-special-tiles';grid.innerHTML=(testMode||config.visible)?'<button class="kbr-special-btn christmas" type="button" data-kbr-seasonal="christmas" aria-label="Christmas frappes: save up to 109 pesos, buy two now"><img src="images/christmas-frappe-promo-tile.png" alt="Save up to ₱109 — Buy 2 now">'+(!testMode&&!orderProvider()?'<span style="display:block;width:100%;background:#7c3f35;color:white;text-align:center;padding:8px;font-weight:800">COMING SOON · DEC 24–25</span>':'')+(testMode?'<span style="display:block;width:100%;background:#fff0bd;color:#624500;text-align:center;padding:8px;font-weight:800">TEST CHECKOUT</span>':'')+'</button>':'';
  if(SHOW_WELCOME)grid.innerHTML+='<button class="kbr-special-btn welcome" type="button" data-kbr-seasonal="welcome"><span class="kbr-special-label">🎁 New members</span><span class="kbr-special-name">Welcome Buy 1, Get 1 FREE</span><span class="kbr-special-price">ANY DRINK · SAME DRINK & SIZE</span><span class="kbr-special-note">Join KBR Rewards · One-time welcome voucher · Next visit</span><span class="kbr-special-action">View Welcome Reward →</span></button>';
  root.prepend(grid);grid.querySelectorAll('[data-kbr-seasonal]').forEach(btn=>btn.onclick=()=>open(btn.dataset.kbrSeasonal));
 }

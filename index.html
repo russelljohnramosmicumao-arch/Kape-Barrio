@@ -740,7 +740,7 @@ header{padding-top:calc(10px + var(--kbr-safe-top));padding-left:calc(18px + var
 <script src="receipt-lines.js"></script><script src="comp-payments.js?v=payment-labels-v3"></script>
 <script src="menu-defaults.js"></script>
 <script src="menu-store.js?v=flavor-stock-v2"></script>
-<script src="fruity-promos.js?v=managed-promo-v12"></script><script src="combo-promos.js?v=combo-v4"></script><script src="seasonal-promos.js?v=christmas-checkout-test-v3"></script>
+<script src="fruity-promos.js?v=managed-promo-v12"></script><script src="combo-promos.js?v=combo-v4"></script><script src="seasonal-promos.js?v=christmas-manager-controls-v4"></script>
 <script>
 const PRODUCTS = MenuStore.load();
 let category = "Promos"
@@ -927,6 +927,19 @@ async function refreshLivePromoCatalog(){
 window.addEventListener('load',()=>{refreshLivePromoCatalog();setInterval(()=>{if(category==='Promos')refreshLivePromoCatalog()},30000)});
 window.addEventListener('focus',refreshLivePromoCatalog);
 
+function christmasPromoRecord(){return livePromoRecords?.find(p=>p.id==='christmas-frappe-2026'&&p.kind==='builtin');}
+function christmasOrderingEnabled(){return christmasPromoRecord()?.orderingEnabled===true;}
+function addChristmasPromoStore(selection,size){
+ if(!christmasOrderingEnabled()){showActionToast('Christmas promo ordering is closed.');return false;}
+ if(!['16','22'].includes(String(size))||selection?.items?.length!==2)return false;
+ const latest=MenuStore.load(),chosen=selection.items.map(x=>latest.find(p=>p.productId===x.id&&p.name===x.name&&p.category==='Frappe & Smoothies'));
+ const label=size+' oz w/ ice cream';
+ if(chosen.some(p=>!p||p.pricePending||['not-available','unavailable','out-of-stock'].includes(p.availability)||!p.sizes?.includes(label)||(p.sizeUnavailable?.standard||[]).includes(label))){showActionToast('A selected drink is unavailable. Please choose again.');return false;}
+ const group=crypto.randomUUID(),unitPrice=String(size)==='16'?74.50:99.50;
+ chosen.forEach((p,i)=>cart.push({key:group+'-'+i,productId:p.productId,name:p.name,category:p.category,type:'standard',size:label,addons:{},price:unitPrice,qty:1,food:false,sweetness:'Normal',flavor:'',promoId:'christmas-frappe-2026',promoTitle:'Christmas Frappe Special',promoGroup:group}));
+ persist();render();renderOrder();openOrder();showActionToast('Christmas Frappe Special added · '+peso(unitPrice*2));return true;
+}
+function mountChristmasPromo(root){KBRSeasonalPromos.mount(root,{menu:()=>PRODUCTS,visible:!!christmasPromoRecord(),orderingEnabled:christmasOrderingEnabled,onAdd:addChristmasPromoStore});}
 function addFruityPromoStore(picks,promo){
  const group=crypto.randomUUID(),kind=promo.kind||0,required=kind===2?2:3;
  if(picks.length!==required)return false;
@@ -963,15 +976,15 @@ function render(){
   sectionTitle.innerHTML=`<button class="sectionTitle sectionTitleButton" onclick="document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'})">${escapeHtml(CATEGORY_LABELS[category]||category)}</button>`;
   if(category==='Promos'){
     if(!livePromoRecords){
-      products.innerHTML='<div style="grid-column:1/-1;padding:24px;text-align:center;color:#644730">Checking current promotions…</div>'; KBRSeasonalPromos.mount(products,{menu:()=>PRODUCTS});
+      products.innerHTML='<div style="grid-column:1/-1;padding:24px;text-align:center;color:#644730">Checking current promotions…</div>'; mountChristmasPromo(products);
       if(!livePromoRefreshPending)refreshLivePromoCatalog();
     }else{
-      const ids=livePromoRecords.filter(p=>p.kind==='builtin').map(p=>p.id);
+      const ids=livePromoRecords.filter(p=>p.kind==='builtin'&&p.id!=='christmas-frappe-2026').map(p=>p.id);
       const existing=KBRFruityPromo.tiles({menu:()=>PRODUCTS,onAdd:addFruityPromoStore,enabledIds:ids});
       const custom=KBRComboPromo.tiles(livePromoRecords,PRODUCTS,addFixedComboStore);
-      const any=ids.length||livePromoRecords.some(p=>p.kind==='fixed_combo');
+      const any=ids.length||!!christmasPromoRecord()||livePromoRecords.some(p=>p.kind==='fixed_combo');
       products.innerHTML=any?existing+('<div class="fruit-tiles" style="grid-column:1/-1;width:100%">'+custom+'</div>'):'<div style="grid-column:1/-1;padding:28px;text-align:center;color:#6f5944">No promotions available right now.</div>';
-      KBRSeasonalPromos.mount(products,{menu:()=>PRODUCTS});
+      mountChristmasPromo(products);
       KBRFruityPromo.bind(products);
       KBRComboPromo.bind(products,livePromoRecords,PRODUCTS,addFixedComboStore);
     }
