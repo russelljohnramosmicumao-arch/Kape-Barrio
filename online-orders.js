@@ -2375,7 +2375,7 @@ loadCart();
 renderCart();
 setPayment('cash');
 loadPaymentMethods();
-initCustomerAuth();
+const initialCustomerAuth=initCustomerAuth().catch(error=>console.warn('Customer auth initialization failed',error));
 loadDeliveryZones();
 refreshSharedMenuIfNeeded();
 setInterval(()=>{if(!document.hidden)refreshSharedMenuIfNeeded();},60000);
@@ -2390,7 +2390,16 @@ if('serviceWorker' in navigator){
 
 function handleOnlineHashTarget(){
   const target=window.location.hash;
-  if(target==='#cart'){
+  if(target==='#register'){
+    initialCustomerAuth.then(()=>{
+      if(customerSession?.user){$('customerAccountButton')?.click();}
+      else {
+        showAccountEntryStep('register');
+        const dialog=$('accountDialog');if(dialog&&!dialog.open)dialog.showModal();
+      }
+      history.replaceState(null,'',window.location.pathname+window.location.search);
+    });
+  }else if(target==='#cart'){
     setTimeout(()=>{
       renderCart();
       openCart();
