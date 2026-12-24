@@ -32,10 +32,21 @@ function additionalStyle(){
  st.textContent=`.kbr-special-dialog{max-height:92vh;overflow:auto}.kbr-special-dialog.xmas-test{width:min(600px,100%)}.kbr-xmas-test-tag{background:#fff0bd;color:#624500;font-weight:800;font-size:12px;border-radius:8px;padding:8px 11px}.kbr-xmas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kbr-xmas-product{border:1px solid #e8d3c9;border-radius:12px;padding:10px;display:flex;align-items:center;flex-direction:column;gap:8px;text-align:center;background:white}.kbr-xmas-product img{width:100%;height:90px;object-fit:contain}.kbr-xmas-product b{font-size:14px;line-height:1.2;min-height:34px}.kbr-xmas-qty{display:flex;gap:10px;align-items:center}.kbr-xmas-qty button,.kbr-xmas-back{color:#66372e;background:#fff4e8;border:1px solid #d7a798;border-radius:10px;min-width:36px;min-height:36px;font:inherit;cursor:pointer}.kbr-xmas-qty button:disabled,.kbr-xmas-next:disabled{opacity:.45;cursor:not-allowed}.kbr-xmas-next{background:#bc1b2c;color:#fff;font:inherit;font-weight:850;border:0;border-radius:12px;padding:13px;cursor:pointer}.kbr-xmas-nav{display:flex;gap:10px;justify-content:space-between;align-items:center;position:sticky;bottom:0;background:#fffaf3;padding:10px 0}.kbr-xmas-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e4c5b9;padding:12px 0;font-size:21px}.kbr-xmas-payment{display:flex;flex-wrap:wrap;gap:8px}.kbr-xmas-payment button{flex:1;border:1px solid #dfb2a3;background:#fff4ed;color:#66372e;border-radius:10px;padding:12px 8px;font-weight:750}.kbr-xmas-payment button[aria-pressed=true]{border:2px solid #be2432;background:#ffe0da}.kbr-xmas-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ecd9ce;padding:8px 0}.kbr-xmas-row img{width:50px;height:65px;object-fit:contain}.kbr-xmas-row span{flex:1}.kbr-xmas-row strong{text-align:right}.kbr-special-tiles{grid-template-columns:minmax(0,340px)}@media(min-width:651px){.kbr-xmas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}`;
  document.head.appendChild(st);
 }
+function promoImage(p){
+ const raw=String(p.image||'').trim();
+ // The shared menu now uses absolute KBR image URLs as well as older relative paths.
+ try{
+  if(raw&&(/^(?:\.\/)?images\//.test(raw)||raw.startsWith('/images/')||/^https:\/\//i.test(raw))){
+   const url=new URL(raw,'https://kape-barrio.pages.dev/');
+   if(url.origin==='https://kape-barrio.pages.dev'&&url.pathname.startsWith('/images/'))return url.href;
+  }
+ }catch(_){}
+ return p.name==='Mango Strawberry Smoothie'?'images/mango-strawberry-smoothie-v2.png':'';
+}
 function variant(p,size){
  const s=size+' oz w/ ice cream',i=(p?.sizes||[]).indexOf(s),price=Number(p?.prices?.[i]);
  if(!p||p.category!=='Frappe & Smoothies'||i<0||p.pricePending||['unavailable','not-available','out-of-stock'].includes(p.availability)||(p.sizeUnavailable?.standard||[]).includes(s)||!Number.isFinite(price)||price<=0)return null;
- return {id:p.productId||p.name,name:p.name,size:s,regular:price,image:/^(\.\/)?images\//.test(String(p.image||''))?p.image:p.name==='Mango Strawberry Smoothie'?'images/mango-strawberry-smoothie-v2.png':''};
+ return {id:p.productId||p.name,name:p.name,size:s,regular:price,image:promoImage(p)};
 }
 function options(size){const menu=menuProvider()||[];return NAMES.map(n=>variant(menu.find(p=>p.name===n&&p.category==='Frappe & Smoothies'),size)).filter(Boolean)}
 function modal(){

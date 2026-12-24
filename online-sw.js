@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-taro-photo-v135';
+const CACHE='kbr-online-christmas-menu-image-v136';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',
@@ -10,7 +10,7 @@ const ASSETS=[
   './online-orders.js?v=foam-accent-v2',
   './virtual-rewards-card.js?v=google-link-guard-v1', './virtual-rewards-card.css?v=white-cups-v2',
   './rewards.html', './rewards.js?v=google-link-guard-v1', './rewards.css?v=73',
-  './seasonal-promos.js?v=christmas-mango-image-v5', './images/christmas-frappe-promo-tile.png', './images/mango-strawberry-smoothie-v2.png',
+  './seasonal-promos.js?v=christmas-menu-image-v6', './images/christmas-frappe-promo-tile.png', './images/mango-strawberry-smoothie-v2.png',
   './shop-hours-client.js?v=1',
   './online-manifest.webmanifest?v=72-install', './icons/icon-192.png', './icons/icon-512.png'
 ];
