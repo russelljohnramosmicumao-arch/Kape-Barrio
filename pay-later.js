@@ -1,6 +1,7 @@
 'use strict';
 window.KBRDeferred=(()=>{
-let accounts=[],entries=[],employeeLinks=[],orderDetails=new Map(),loading=false,visibleCustomerGroups=[];const expandedCustomers=new Set();
+let accounts=[],entries=[],employeeLinks=[],orderDetails=new Map(),loading=false,visibleCustomerGroups=[];
+const pendingSettlement=a=>Number(a.balance)>0&&employeeLinks.some(l=>l.order_id===a.order_id&&l.pending_settlement===true);const expandedCustomers=new Set();
 function money(n){return peso(Number(n)||0);}
 function cashPad(id,amounts){return `<div class="barista-cash-layout" style="grid-template-columns:1fr 1fr"><div class="cash-pane"><div class="cash-quick-title">Quick cash</div><div class="cash-quick-buttons">${amounts.map(n=>`<button type="button" onclick="KBRDeferred.cashQuick('${id}',${n})">₱${n}</button>`).join('')}</div><p class="muted">Quick cash fills the amount applied, up to the bill balance.</p></div><div class="cash-pane"><div class="cash-quick-title">Cash keypad</div><div class="cash-keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" onclick="KBRDeferred.cashKey('${id}','${n}')">${n}</button>`).join('')}<button type="button" class="cash-key-action" onclick="KBRDeferred.cashKey('${id}','clear')">Clear</button><button type="button" onclick="KBRDeferred.cashKey('${id}','0')">0</button><button type="button" onclick="KBRDeferred.cashKey('${id}','back')" aria-label="Delete last digit">⌫</button><button type="button" onclick="KBRDeferred.cashKey('${id}','.')">.</button></div></div></div>`;}
 function cashQuick(id,amount){const input=document.getElementById(id);if(!input)return;input.value=String(Math.min(amount,input.max!==''&&Number.isFinite(Number(input.max))?Number(input.max):amount));input.form?.oninput?.({target:input});}
@@ -119,13 +120,13 @@ function toggleCustomer(index){
 }
 function render(){
  const host=document.getElementById('baristaPayLaterView');if(!host)return;
- const active=accounts.filter(a=>!a.cancelled&&a.customer_name),balance=active.reduce((sum,a)=>sum+Math.max(0,Number(a.balance)||0),0),groups=new Map();
+ const ordinary=accounts.filter(a=>!a.cancelled&&a.customer_name),pending=ordinary.filter(pendingSettlement),active=ordinary.filter(a=>!pendingSettlement(a)),balance=active.reduce((sum,a)=>sum+Math.max(0,Number(a.balance)||0),0),groups=new Map();
  for(const a of active){
   const key=a.customer_name.trim().replace(/\s+/g,' ').toLowerCase();
   if(!groups.has(key))groups.set(key,{key,name:a.customer_name.trim(),bills:[],balance:0});
   const group=groups.get(key);group.bills.push(a);group.balance+=Math.max(0,Number(a.balance)||0);
  }
- host.innerHTML='<h3>Pay Later / Utang</h3><p>Total outstanding: <b>'+money(balance)+'</b></p>'
+ host.innerHTML='<h3>Pay Later / Utang</h3><p>Total available for collection: <b>'+money(balance)+'</b></p>'+(pending.length?'<p class="muted">'+pending.length+' employee-linked '+(pending.length===1?'bill is':'bills are')+' pending settlement and hidden from collection. Unpaid balances return here if the settlement changes.</p>':'')
   +'<p class="muted" style="font-size:12px">Tap a customer tile to see all orders and payments in date order. Payments are applied to the oldest unpaid bills first.</p>'
   +'<label><input id="showSettledBills" type="checkbox" '+(window.kbrShowSettled?'checked':'')+'> Show fully paid customers</label>'
   +'<button class="secondary" onclick="KBRDeferred.refresh()">Refresh</button><div id="deferredBills" class="history-thumb-grid" style="align-items:start"></div>';
@@ -220,5 +221,7 @@ async function linkCustomer(index){
   }catch(err){status.textContent=err.message||'Link could not be saved';btn.disabled=false;}
  };
 }
-function collect(id){const a=accounts.find(a=>a.order_id===id);if(!a||Number(a.balance)<=0)return;KBRSyncUI.screen('Record payment',a.customer_name+' · Remaining '+money(a.balance),[['Back',()=>KBRSyncUI.close()]]);const form=document.createElement('form');document.querySelector('#cloudScreen .cloud-box').classList.add('wide-payment');form.innerHTML=`<label>Amount paid<input id="deferredCollectionCash" name="amount" type="text" readonly inputmode="decimal" pattern="[0-9]+([.][0-9]{0,2})?" max="${a.balance}" required></label>${cashPad('deferredCollectionCash',[5,10,15,20])}<label>Payment method<select name="method"><option value="cash">Cash</option><option value="gcash">GCash</option></select></label><button type="submit">Save payment received</button>`;document.querySelector('#cloudScreen .cloud-box').append(form);form.onsubmit=async e=>{e.preventDefault();if(!Number.isFinite(Number(form.elements.amount.value))||Number(form.elements.amount.value)<=0||Number(form.elements.amount.value)>Number(a.balance)){alert('Enter a positive amount up to the remaining balance.');return;}await window.savePaymentArrangement('kbr_collect_payment',{p_order:id,p_amount:Number(form.elements.amount.value),p_method:form.elements.method.value,p_operation:KBRCloud.uuid()});};}
+function collect(id){const a=accounts.find(a=>a.order_id===id);if(!a||Number(a.balance)<=0||pendingSettlement(a))return;KBRSyncUI.screen('Record payment',a.customer_name+' · Remaining '+money(a.balance),[['Back',()=>KBRSyncUI.close()]]);const form=document.createElement('form');document.querySelector('#cloudScreen .cloud-box').classList.add('wide-payment');form.innerHTML=`<label>Amount paid<input id="deferredCollectionCash" name="amount" type="text" readonly inputmode="decimal" pattern="[0-9]+([.][0-9]{0,2})?" max="${a.balance}" required></label>${cashPad('deferredCollectionCash',[5,10,15,20])}<label>Payment method<select name="method"><option value="cash">Cash</option><option value="gcash">GCash</option></select></label><button type="submit">Save payment received</button>`;document.querySelector('#cloudScreen .cloud-box').append(form);form.onsubmit=async e=>{e.preventDefault();if(!Number.isFinite(Number(form.elements.amount.value))||Number(form.elements.amount.value)<=0||Number(form.elements.amount.value)>Number(a.balance)){alert('Enter a positive amount up to the remaining balance.');return;}await window.savePaymentArrangement('kbr_collect_payment',{p_order:id,p_amount:Number(form.elements.amount.value),p_method:form.elements.method.value,p_operation:KBRCloud.uuid()});};}
+// A salary/attendance change may not generate an order event, so refresh while this tab is visible.
+setInterval(()=>{if(typeof baristaView!=='undefined'&&baristaView==='pay-later'&&!document.hidden)refresh();},60000);
 return {panel,refresh,render,collect,collectCustomer,linkCustomer,toggleCustomer,cashQuick,cashKey};})();
