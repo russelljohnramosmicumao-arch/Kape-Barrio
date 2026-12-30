@@ -1,5 +1,5 @@
 
-const CACHE='kbr-online-christmas-menu-image-v136';
+const CACHE='kbr-online-mobile-price-nowrap-v138';
 const ASSETS=[
   './online.html',
   './fruity-promos.js?v=managed-promo-v12',

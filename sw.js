@@ -1,4 +1,4 @@
-const CACHE="kbr-christmas-menu-image-v217";
+const CACHE="kbr-mobile-price-nowrap-v219";
 // Only the shell is required for installation; optional pages are cached individually
 // so one temporary network failure cannot cancel an entire app update.
 const CORE_ASSETS=[
